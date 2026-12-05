@@ -106,11 +106,10 @@ those suites by hand in a managed prompt: no shell sandbox stops you, so this pa
 
 - The host is chosen at each new batch from a fresh measurement: a bounded noninteractive probe of the expected machine
   and account, aggregate CPU from `/proc/stat` counter deltas over several seconds, available memory, scratch space, tools
-  and live leases. A busy host (above the policy threshold) or a full one means wait and measure again, then defer with the
-  last observation. Never lower a threshold, shorten a window or pick another machine to make a run start.
-- Only a confirmed network outage of the test host (two bounded attempts) permits the controller. A host-key,
-  authentication or identity error, an ineligible purpose, a missing tool, an invalid inventory or a test failure is a
-  refusal or a result: report it, with the operator's remedy, and do not run the suite locally to get a pass.
+  and live leases. Which machine runs a test, and what to do when it is busy, is the one rule in the repository's
+  `AGENTS.md` ("Test placement"). Never lower a threshold or shorten a window to make a run start.
+- A host-key, authentication or identity error, an ineligible purpose, a missing tool, an invalid inventory or a test
+  failure is a refusal or a result: report it, with the operator's remedy, and do not run the suite elsewhere to get a pass.
 - A task that checks the controller's own state (a migration against its own journals) or a separately scoped platform or
   deployment job states an exact-machine reason, which is recorded; its portable parts are still admitted normally.
 - Sources are the committed full SHAs, never the working tree: commit first, stage pinned trees or bundles into a

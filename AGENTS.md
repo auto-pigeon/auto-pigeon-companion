@@ -273,4 +273,4 @@ not here: a clone with `.trail/` runs `trail init --no-agents` once (how: `aucom
 
 ## Test placement (HITL 2026-12-05)
 
-Run portable tests on `ubuntu26-64gb` first; if it is busy, on `ubuntu24`; if both are busy, wait 3 minutes and retry in that order.
+Run portable tests on `ubuntu26-64gb` first; if it is busy, run them on `ubuntu24`; if `ubuntu24` is also busy, wait 3 minutes and retry, starting again with `ubuntu26-64gb`, and repeat.
