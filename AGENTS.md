@@ -270,3 +270,7 @@ specific to this repository.
 it. Never commit anything under `.trail/`; a durable decision goes in a tracked doc or ADR
 (`auto-pigeon-tools/docs/agent/aut.graft.md`). Trail's generated AGENTS.md block lives in `aucom.trail`,
 not here: a clone with `.trail/` runs `trail init --no-agents` once (how: `aucom.trail`).
+
+## Test placement (HITL 2026-12-05)
+
+Run portable tests on `ubuntu26-64gb` first; if it is busy, on `ubuntu24`; if both are busy, wait 3 minutes and retry in that order.
