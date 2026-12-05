@@ -184,6 +184,15 @@ These are unconditional. Everything else is routed.
   GitHub access fails or Issues are disabled, keep the ready-to-post draft in the handoff under
   `GitHub issues not published` and mark that publication blocked. Policy and helper: AUT
   `docs/agent/aut.github-issues.md`, `scripts/issue_policy.py`.
+  <!-- fix-before-file/1 --> **Fix a bounded in-scope discovery before filing it** (HITL
+  2026-12-05): a reproducible fault in the code path this task owns, with a small and clear patch
+  inside the declared mutation targets, covered by the same fixture, that neither delays the
+  assigned gate nor contradicts a product decision, is fixed now — keep the red witness, run a
+  focused regression, list it as resolved in the handoff, link an existing issue, file no new one to
+  announce it. One generation only: a fault found while fixing it, or one that needs another
+  repository's writer, a redesign, a new permission, live-service activity or a product decision,
+  becomes evidence or an issue as above. Details and examples: AUT `docs/agent/aut.github-issues.md`
+  section 1a.
 - **A new or changed rule goes in ONE module**, with a link from here if it binds every task. A
   second detailed copy of a rule is a gate failure, and the gate names both files.
 
