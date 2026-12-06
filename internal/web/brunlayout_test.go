@@ -26,10 +26,11 @@ func TestBuildAndRunPrimaryActionStaysReachableInBothLayouts(t *testing.T) {
 	if browser == "" {
 		t.Skip("no Chrome-family browser on this machine; set AUCOM_TEST_BROWSER to name one")
 	}
-	// 500,800@1.282 is a 390 CSS-pixel viewport (headless Chrome's windows are at
-	// least 500 wide; see headlessArguments).
+	// 500 is the narrowest window headless Chrome makes; it is on the same
+	// `max-width: 60rem` rules as a phone. The 390 CSS-pixel measurement is the
+	// real-process witness in the handoff (Emulation.setDeviceMetricsOverride).
 	for _, mode := range []string{"build_run", "leak", "build"} {
-		for _, size := range []string{"1440,900", "1024,600", "500,800@1.282"} {
+		for _, size := range []string{"1440,900", "1024,600", "500,800"} {
 			t.Run(mode+"/"+size, func(t *testing.T) {
 				previous := buildRunPoll
 				buildRunPoll = 20 * time.Millisecond
@@ -49,7 +50,7 @@ func TestBuildAndRunPrimaryActionStaysReachableInBothLayouts(t *testing.T) {
 				case "leak":
 					m.receiveLeakLink(strings.Repeat("c", 32), "quake1")
 				}
-				drivePlayPageWith(t, m, browser, size, "brunlayout-"+mode+"-"+strings.NewReplacer(",", "x", "@", "s", ".", "p").Replace(size),
+				drivePlayPageWith(t, m, browser, size, "brunlayout-"+mode+"-"+strings.ReplaceAll(size, ",", "x"),
 					"testdata/brunlayout.js", nil, map[string]any{"mode": mode, "first_request": first.RequestID})
 			})
 		}

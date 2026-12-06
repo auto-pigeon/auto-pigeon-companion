@@ -1623,10 +1623,11 @@ option:disabled { color: var(--ink-faint); }
 /* The primary action never scrolls out of reach (NEW_1012, issue #50). Review used to be the sticky block, but it is the
    LAST block of a column only as tall as its content, so a top-sticky element had no travel and the button stayed at the
    foot of a column taller than the window. Now the columns are as tall as the form and the dock — the footer with the one
-   primary and what stops it — sticks to the BOTTOM of the viewport inside the right-hand column: in view while any part of
-   the form is, and in its natural place, after Review, at the end. scroll-padding keeps a control reached with the keyboard
+   primary and what stops it — sticks inside the right-hand column at BOTH edges of the viewport: held at the bottom while
+   its natural place is below the fold, held at the top (1rem) when a short column's dock would otherwise scroll away above
+   a long left one, and in its natural place, after Review, at the end. scroll-padding keeps a control reached with the keyboard
    clear of it. At 60rem and below the form is one column and the dock is an ordinary element after Review. */
-.brun-dock { position: sticky; bottom: 0; z-index: 3; margin: 0; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); box-shadow: 0 -0.5rem 0.75rem -0.5rem rgb(0 0 0 / 0.35); }
+.brun-dock { position: sticky; top: 1rem; bottom: 0; z-index: 3; margin: 0; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); box-shadow: 0 -0.5rem 0.75rem -0.5rem rgb(0 0 0 / 0.35); }
 html:has(#area-play:not([hidden]) .brun-dock) { scroll-padding-bottom: 6rem; }
 #play-signed-out, #play-current { max-width: calc(50% - .625rem); }
 #build-step-4.brun-current { max-width: none; background: none; border: 0; padding: 0; box-shadow: none; }

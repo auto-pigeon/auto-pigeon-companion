@@ -85,21 +85,14 @@ func findBrowser(t *testing.T) string {
 // package. A test profile holds no password, and a journey must not depend on,
 // or wait for, the machine's own keyring.
 //
-// window is "W,H", or "W,H@S" to run at a device scale factor S: headless Chrome
-// will not make a window narrower than 500 pixels, but 500 pixels at 1.282 is a
-// 390 CSS-pixel viewport — the real media-query width of a phone (NEW_1012).
 func headlessArguments(window, profileDir string) []string {
-	var scale []string
-	if size, factor, ok := strings.Cut(window, "@"); ok {
-		window, scale = size, []string{"--force-device-scale-factor=" + factor}
-	}
-	return append(scale, []string{
+	return []string{
 		"--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",
 		"--no-first-run", "--no-default-browser-check", "--disable-extensions",
 		"--disable-background-networking", "--disable-component-update",
 		"--password-store=basic",
 		"--window-size=" + window, "--user-data-dir=" + profileDir,
-	}...)
+	}
 }
 
 // browserWaitDelay bounds how long stopping a journey's browser waits for the
