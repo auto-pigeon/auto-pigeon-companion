@@ -133,6 +133,16 @@
       const at = rect(control);
       const behind = overlap(at, rect(primary)) && getComputedStyle(holder).position !== "static";
       if (at.bottom < 0 || at.top > viewport.height || behind) {
+        if (hidden.length < 2) {
+          const chain = [];
+          for (let node = control.parentElement; node && node !== document.body; node = node.parentElement) {
+            const style = getComputedStyle(node);
+            if (node.tagName === "DETAILS" || style.overflow !== "visible" || style.contentVisibility !== "visible" || style.display === "none") {
+              chain.push(`${node.tagName.toLowerCase()}${node.id ? "#" + node.id : "." + node.className}${node.tagName === "DETAILS" ? (node.open ? "[open]" : "[closed]") : ""} overflow=${style.overflow} cv=${style.contentVisibility}`);
+            }
+          }
+          log(`probe: ${control.tagName.toLowerCase()}(${textOf(control).slice(0, 20)}) focused=${document.activeElement === control} tabIndex=${control.tabIndex} ancestors: ${chain.join(" < ") || "none"}`);
+        }
         hidden.push(`${control.id || control.tagName.toLowerCase() + (control.name ? "[" + control.name + "]" : "") + "(" + textOf(control).slice(0, 24) + ")"} ` +
           `${round(at.top)}..${round(at.bottom)} at scrollY ${round(scrollY)}${behind ? " behind the primary" : ""}, in ${control.closest("[id]")?.id || "?"}, ` +
           `position ${getComputedStyle(control).position}`);
