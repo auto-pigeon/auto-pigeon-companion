@@ -26,17 +26,22 @@ const source = readFileSync(path, "utf8");
 function element(tag, options = {}) {
   const node = {
     tag, children: [], hidden: false, disabled: false, checked: false, value: "", dataset: {}, placeholder: "",
-    textContent: options.text || "", className: options.className || "", attrs: options.attrs || {}, handlers: {},
+    className: options.className || "", attrs: options.attrs || {}, handlers: {},
     style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
     append(...items) { node.children.push(...items); },
     prepend(...items) { node.children.unshift(...items); },
-    replaceChildren(...items) { node.children = items; },
+    replaceChildren(...items) { node.own = ""; node.children = items; },
     addEventListener(type, handler) { node.handlers[type] = handler; },
     setAttribute(name, v) { node.attrs[name] = v; }, removeAttribute() {},
     querySelector: () => null, querySelectorAll: () => [], remove() {},
     focus() { node.focused = true; }, contains: () => false, checkVisibility: () => true,
     closest: () => element("div"),
     get childElementCount() { return node.children.length; },
+    // As in a page: assigning text drops the children, and reading it gives
+    // the text of the whole subtree.
+    own: options.text || "",
+    get textContent() { return node.own + node.children.map((c) => (typeof c === "string" ? c : c.textContent ?? "")).join(""); },
+    set textContent(value) { node.own = String(value); node.children = []; },
   };
   for (const child of options.children || []) node.children.push(child);
   return node;
