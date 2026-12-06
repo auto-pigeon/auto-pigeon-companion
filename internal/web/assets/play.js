@@ -740,6 +740,23 @@
     const saved = state.source === "saved" ? state.map : null;
     window.AUCOM.autobuildPanel?.show(saved, Boolean(window.AUCOM.status?.authenticated));
   }
+  // Back in this window from Profiles, another window or a terminal, where the
+  // engine may have been bound to another game folder: the engine list is read
+  // again, so "The game is at …" and the summary name the folder the run will
+  // write to NOW — Start takes it from the binding at the moment it runs, not
+  // from what this page was handed when the area was shown (NEW_992, the
+  // sibling of the Package page's issue #2). Only the list is read: the engine,
+  // build profile, map and answers a person gave are not touched, and the
+  // review is checked again by itself because the bound roots are part of what
+  // it was made for (planKey).
+  const rereadEngines = () => {
+    const area = $("area-play");
+    if (document.hidden || !area || area.hidden || area.checkVisibility?.() === false) return;
+    loadEngines();
+  };
+  window.addEventListener("focus", rereadEngines);
+  document.addEventListener("visibilitychange", rereadEngines);
+
   window.AUCOM.play = {
     pipelines: () => state.pipelines,
     pipeline: () => state.pipeline,

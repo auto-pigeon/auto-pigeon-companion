@@ -111,12 +111,14 @@
       const newest = ok && (body.items || [])[0];
       return newest && !newest.active ? newest : null;
     }, 90000);
-    const installed = run.installation?.id
-      ? await window.AUCOM.api(`/api/v1/q2/installs/${encodeURIComponent(run.installation.id)}`) : { ok: false, body: {} };
-    const archive = installed.body.installation?.archive?.path || "";
-    record("the run succeeded and wrote into the new folder, never the old one",
-      run.state === "succeeded" && archive.startsWith(settings.root_after) && !archive.includes(settings.root_before),
-      `${run.state}: ${archive}`);
+    // The drawer polls; the card is drawn again once it has the finished run.
+    const details = await waitFor("the run's card to show where the engine loaded the package from",
+      () => /accepted/.test(textOf(document.querySelector(".activity-run details"))) &&
+        textOf(document.querySelector(".activity-run details")), 20000)
+      .catch(() => textOf(document.querySelector(".activity-run details")));
+    record("the run succeeded, and the engine loaded the package from the new folder, never the old one",
+      run.state === "succeeded" && details.includes(settings.root_after + "/aup-q2room/q2room.pak") && !details.includes(settings.root_before),
+      `${run.state}: ${details.replace(/\s+/g, " ").slice(0, 260)}`);
     // Stop the engine this journey started, through the package panel.
     const latest = await window.AUCOM.api(`/api/v1/q2/installs/${encodeURIComponent(run.installation?.id || "")}/runs`);
     if (latest.ok && latest.body.run) {
