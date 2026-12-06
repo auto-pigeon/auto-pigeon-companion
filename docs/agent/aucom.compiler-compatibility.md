@@ -138,6 +138,23 @@ arguments a document chose.
   its built-in palette and no textures. `engine.Checker` (Profiles, Build & Run, `build
   pipelines`) and `profile.resolveRoots` (the executor and every preview) ask it, and a folder that
   holds none of them is `missing_game_data`, refused by name.
+- **What a name in `holds_any` means (`NEW_1012`, AUCOM #40).** A name with an extension is a file the
+  folder holds itself (`pak0.pak`: "choose the folder that holds pak0.pak itself — not the folder above
+  it"); a name without one is a directory the folder CONTAINS (`baseq3`: "choose the folder that CONTAINS
+  baseq3, not baseq3 itself and not a folder beside it"). `RootRef.HoldsChoice()` says it, and readiness,
+  the resolver and the build's own refusal use that one sentence. The built-in Quake III compiler asks
+  `baseq3` of BOTH `game_root` and `content_root`: a mod-only project folder is refused (the workaround is
+  an empty `baseq3`), because readiness cannot know the `mod` option a run will pass.
+- **A staged root is not asked again.** `q3vfs` stages the approved folders under `<build>/vfs/<role>` and
+  the compiler is pointed at the copy, so `profile.Request.RootsStaged` skips the Holds refusal for the
+  placeholder; `build.checkHeldFolders` asks it of the folders the person approved first, before anything
+  is copied. Without that, a valid folder failed its own preview.
+- **Stale and unbound are two facts (`NEW_1012`, AUCOM #3).** A binding whose digest is not the
+  profile's has its approval dropped but keeps its folders (an upgrade never forgets where a game is). A
+  folder that then fails, or that was never chosen under the earlier version, says the profile *changed
+  since you set it up* and that the folder recorded for the earlier version needs choosing again; the
+  problem carries `stale: true` (`Problem.Stale`, `describeProblems`) so a page keys on the flag, never on
+  the words. A folder never chosen on a current binding keeps the old sentence and no flag.
 - **A recorded folder that is the wrong folder makes the installation need setup**, like a
   recorded program that is the wrong program (`installReadiness`): a tool whose `inspect` action
   reads no folder is not "ready" while every action that compiles cannot start. An UNBOUND folder

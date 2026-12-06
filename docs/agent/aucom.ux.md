@@ -181,7 +181,8 @@ a real organization"*. The rule, for every page and every new or changed surface
   needs room scrolls inside its own block.
 - **Under 60rem the columns stack**, left first, and a block may then be the full width: that is one column, not a
   page-wide block.
-- **The primary action stays in view** beside the column it acts on (`position: sticky`), not at the end of a scroll.
+- **The primary action stays in view** beside the column it acts on, not at the end of a scroll — as a **dock**, not
+  a sticky panel (`NEW_1012`, AUCOM #50): see "Build & Run is one form with one primary".
 
 Build & Run (below) is the worked example. A surface added before this rule keeps its layout until a task changes it;
 a task that changes it brings it under the rule.
@@ -193,10 +194,21 @@ a task that changes it brings it under the rule.
   (`app.js` `aliases`). Run, Live Games, My Maps, Profiles and Jobs are destinations, not builds.
 - **Two equal columns, no block wider than half the page** (HITL 2026-11-17). Left, what to build: Map, Build
   profile. Right, what happens with it: the editor's request cards, Run after build, then Review with the primary,
-  kept in view (`position: sticky`). During and after a build the same grid holds the verdict (status, leak result,
+  kept in view by the **dock** (below). During and after a build the same grid holds the verdict (status, leak result,
   notes, warnings and errors) on the left and the evidence (stages, files, output) on the right; Quake III packaging
   and **Play this build** follow below it at one column's width.
   Under 60rem both stack, left column first. Layout only: every id and every journey is unchanged.
+- **The primary is docked, never sticky-by-panel (`NEW_1012`, AUCOM #50).** Review used to be `position: sticky; top: 1rem`,
+  but it is the LAST block of a column only as tall as its content, so a top-sticky element had no travel and the button
+  stayed at the foot of a column taller than the window (measured at 1440×900 and 1024×600 with Run options open).
+  Now `.brun-dock` (the footer: start message, **Build & Run**, **Build**) is a sibling after Review, the form's columns are
+  as tall as the form (`align-items: stretch`), and the dock is `sticky; top: 1rem; bottom: 0` inside the right column:
+  held at the bottom while its place is below the fold, at the top when a short column's dock would scroll away above a
+  long left one, in its natural place at the end. `scroll-padding-bottom: 6rem` keeps a control reached with the keyboard
+  clear of it. At 60rem and below it is `static`, an ordinary element after Review. Do not put the primary back inside a
+  sticky panel, and do not make the dock `fixed`. Witness: `TestBuildAndRunPrimaryActionStaysReachableInBothLayouts`
+  (`testdata/brunlayout.js`: Build & Run, a leak request and Build, at 1440×900, 1024×600 and a 500-wide window — the narrowest
+  headless Chrome makes, the same `max-width: 60rem` rules as 390).
 - **The primary says what it does, always** (HITL 2026-10-28, NEW_365 — supersedes NEW_363's two-press
   *Review build*). It reads **Build & Run** when Run after build is on, else **Build**, and never changes label.
   It is enabled once the server's check of these exact choices passed (`play.js` `refreshPlan`/`runCheck`,

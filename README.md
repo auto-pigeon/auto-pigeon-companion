@@ -1341,7 +1341,23 @@ curl -fsS -H "X-AUCOM-Token: $(cat ~/.config/auto-pigeon-companion/api-token)" \
 ```
 
 **Building.** `game_root` is the base game's folder and `content_root` your own
-content; choose the folder that *contains* `baseq3`. The compiler only sees
+content; choose the folder that *contains* `baseq3` — for both. `baseq3` itself, or a folder
+beside it, is refused where you set it up, with the sentence "choose the folder that CONTAINS
+baseq3", rather than at the compile step: Profiles, Build & Run and the command line all give the
+same answer. A folder you chose for an earlier version of the build tool's profile says that the
+profile *changed since you set it up* and that its folder needs choosing again, which is a
+different message from a folder never chosen.
+
+```console
+$ companion acquire roots auto-pigeon.q3map2.auto-pigeon-build \
+    --root game_root=$HOME/games/quake3 --root content_root=$HOME/games/quake3/baseq3
+$ companion build pipelines        # auto-pigeon.q3.normal   needs setup
+    compile (missing_game_data): The project folder recorded for Q3Map2 … holds no baseq3 …
+$ companion acquire roots auto-pigeon.q3map2.auto-pigeon-build --root content_root=$HOME/games/quake3
+$ companion build pipelines        # auto-pigeon.q3.normal   ready
+```
+
+The compiler only sees
 `baseq3` and the mod you name, staged for the build — not sibling mods, hidden
 folders or links that leave those folders. A map saved to your account brings
 the texture packages it is bound to: the Companion downloads them from your
