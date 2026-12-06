@@ -161,13 +161,17 @@ for (const family of ["quake3", "quake2"]) {
   assert.equal(sent, family === "quake2" ? "engine,mod,package" : "base_game,engine,into,mod,package",
     label("the request names no folder: the game folder is the engine's own setup"));
 
-  // 4. The program the engine runs is gone: the line says why, not a folder.
+  // 4. The program the engine runs is gone. The engine is no longer one that
+  //    can be chosen, so no folder is claimed for it: the line sends the
+  //    person to setup, the list says "needs setup", and Install is off.
   server.ready = false;
   server.problem = "engine-helper is not where this profile points";
   await fire("window", "focus");
-  assert.match(line(), /engine-helper/, label("a missing program is named"));
-  assert.doesNotMatch(line(), /Its game folder/, label("and no folder is claimed for it"));
+  assert.doesNotMatch(line(), /Its game folder/, label("no folder is claimed for an engine that cannot run"));
+  assert.match(line(), /Choose a ready/, label("the line asks for a ready engine"));
+  assert.match($("q3pkg-engine").children.at(-1).textContent, /needs setup/, label("the engine is listed as needing setup"));
   assert.equal($("q3pkg-install").disabled, true, label("Install is off while the engine is not ready"));
+  assert.equal($("q3pkg-install-preview").disabled, true, label("so is the preview"));
   server.ready = true;
   await fire("window", "focus");
   assert.equal(line(), "Its game folder: /games/C", label("bound again, the line names the folder again"));
