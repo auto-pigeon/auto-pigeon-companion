@@ -1,6 +1,7 @@
 package web
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -25,23 +26,32 @@ func TestBuildAndRunPrimaryActionStaysReachableInBothLayouts(t *testing.T) {
 	if browser == "" {
 		t.Skip("no Chrome-family browser on this machine; set AUCOM_TEST_BROWSER to name one")
 	}
-	for _, size := range []string{"1440,900", "1024,600", "390,800"} {
-		t.Run(size, func(t *testing.T) {
-			previous := buildRunPoll
-			buildRunPoll = 20 * time.Millisecond
-			t.Cleanup(func() { buildRunPoll = previous })
+	// 500,800@1.282 is a 390 CSS-pixel viewport (headless Chrome's windows are at
+	// least 500 wide; see headlessArguments).
+	for _, mode := range []string{"build_run", "leak", "build"} {
+		for _, size := range []string{"1440,900", "1024,600", "500,800@1.282"} {
+			t.Run(mode+"/"+size, func(t *testing.T) {
+				previous := buildRunPoll
+				buildRunPoll = 20 * time.Millisecond
+				t.Cleanup(func() { buildRunPoll = previous })
 
-			m := newMachine(t)
-			m.preparePlay(t)
-			m.server.runner = &fixtureConverter{}
-			m.saveRoom("brunlayout", 4, q1Room("first.wad;second.wad", false), nil)
-			m.backend.textures = withheldExport(m, "").build(t)
+				m := newMachine(t)
+				m.preparePlay(t)
+				m.server.runner = &fixtureConverter{}
+				m.saveRoom("brunlayout", 4, q1Room("first.wad;second.wad", false), nil)
+				m.backend.textures = withheldExport(m, "").build(t)
 
-			first := m.editorBuildRequest(aub.BuildIntentBuild, "quake1", nil)
-			m.editorBuildRequest(aub.BuildIntentBuild, "quake1", nil)
-			drivePlayPageWith(t, m, browser, size, "brunlayout-"+size, "testdata/brunlayout.js", nil, map[string]any{
-				"first_request": first.RequestID, "pipeline_id": "aucom.fixture.pipeline",
+				var first aub.BuildRequestLink
+				switch mode {
+				case "build_run":
+					first = m.editorBuildRequest(aub.BuildIntentBuild, "quake1", nil)
+					m.editorBuildRequest(aub.BuildIntentBuild, "quake1", nil)
+				case "leak":
+					m.receiveLeakLink(strings.Repeat("c", 32), "quake1")
+				}
+				drivePlayPageWith(t, m, browser, size, "brunlayout-"+mode+"-"+strings.NewReplacer(",", "x", "@", "s", ".", "p").Replace(size),
+					"testdata/brunlayout.js", nil, map[string]any{"mode": mode, "first_request": first.RequestID})
 			})
-		})
+		}
 	}
 }

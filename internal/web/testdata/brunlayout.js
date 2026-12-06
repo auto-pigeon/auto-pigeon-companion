@@ -49,21 +49,33 @@
   const round = (n) => Math.round(n);
 
   try {
-    await (await fetch("/journey/config")).json();
-    await waitFor("the first request's card",
-      () => [...document.querySelectorAll("#build-request .leak-request__card")].some((card) => /Ready in Build & Run/.test(textOf(card))));
-    await waitFor("the primary", () => visible($("play-start")));
+    const settings = await (await fetch("/journey/config")).json();
+    const mode = settings.mode;
+    // build_run: two editor build requests; leak: a leak request on the same
+    // page; build: "File on this computer", where the primary is Build.
+    if (mode === "build") {
+      await waitFor("the source choice", () => visible($("play-source-local")) || $("play-source-local")?.offsetParent !== null);
+      $("play-source-local").click();
+      await waitFor("the Build button", () => visible($("build-start")));
+    } else if (mode === "leak") {
+      await waitFor("the leak request's card", () => $("leak-request") && !$("leak-request").hidden && textOf($("leak-request")) !== "");
+      await waitFor("the primary", () => visible($("play-start")) || visible($("build-start")));
+    } else {
+      await waitFor("the first request's card",
+        () => [...document.querySelectorAll("#build-request .leak-request__card")].some((card) => /Ready in Build & Run/.test(textOf(card))));
+      await waitFor("the primary", () => visible($("play-start")));
+    }
     // The run options, open: the right-hand column at its tallest.
     for (const details of document.querySelectorAll("#area-play details.brun-options")) details.open = true;
     await sleep(300);
 
-    const primary = $("play-start");
+    const primary = visible($("build-start")) ? $("build-start") : $("play-start");
     const form = document.querySelector("#area-play .brun-form");
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     const columns = getComputedStyle(form).gridTemplateColumns.split(" ").length;
     const wide = viewport.width > 16 * 60;
     const maxScroll = () => document.documentElement.scrollHeight - viewport.height;
-    log(`window ${viewport.width}x${viewport.height}, ${columns} column(s), page ${document.documentElement.scrollHeight}px tall, ` +
+    log(`mode ${mode}, primary #${primary.id}, window ${viewport.width}x${viewport.height}, ${columns} column(s), page ${document.documentElement.scrollHeight}px tall, ` +
       `form ${round(rect(form).top + scrollY)}..${round(rect(form).bottom + scrollY)}, primary at y=${round(rect(primary).top + scrollY)}`);
     record(`${wide ? "wide" : "narrow"} window gets ${wide ? "two columns" : "one column"}`, columns === (wide ? 2 : 1),
       `${viewport.width}px wide, ${columns} column(s)`);
@@ -74,7 +86,7 @@
     // (Enabled or not: the position does not depend on it, and in this fixture
     // the primary waits on the request's own-WADs step, so it is disabled.)
     const primaries = [...document.querySelectorAll("#area-play .brun-form button.primary")]
-      .filter((button) => visible(button) && !button.closest(".request-card"));
+      .filter((button) => visible(button) && !button.closest(".request-card") && !button.closest(".leak-request__card"));
     record("exactly one primary action on the form", primaries.length === 1 && primaries[0] === primary,
       `${primaries.map((button) => button.id || textOf(button)).join(",")} (disabled=${primary.disabled})`);
 
@@ -125,7 +137,9 @@
     window.scrollTo(0, 0);
     const selector = ["a[href]", "button", "input", "select", "textarea", "summary"].map((tag) => `#area-play .brun-form ${tag}`).join(", ");
     const controls = [...document.querySelectorAll(selector)]
-      .filter((node) => visible(node) && !node.disabled && node.tabIndex >= 0 && node !== primary && !primary.contains(node));
+      .filter((node) => visible(node) && !node.disabled && node.tabIndex >= 0 && node !== primary && !primary.contains(node))
+      // Tab does not reach what a closed disclosure holds (its own summary excepted).
+      .filter((node) => { for (let up = node.parentElement; up; up = up.parentElement) { if (up.tagName === "DETAILS" && !up.open) return false; } return true; });
     const hidden = [];
     for (const control of controls) {
       control.focus();
@@ -133,16 +147,6 @@
       const at = rect(control);
       const behind = overlap(at, rect(primary)) && getComputedStyle(holder).position !== "static";
       if (at.bottom < 0 || at.top > viewport.height || behind) {
-        if (hidden.length < 2) {
-          const chain = [];
-          for (let node = control.parentElement; node && node !== document.body; node = node.parentElement) {
-            const style = getComputedStyle(node);
-            if (node.tagName === "DETAILS" || style.overflow !== "visible" || style.contentVisibility !== "visible" || style.display === "none") {
-              chain.push(`${node.tagName.toLowerCase()}${node.id ? "#" + node.id : "." + node.className}${node.tagName === "DETAILS" ? (node.open ? "[open]" : "[closed]") : ""} overflow=${style.overflow} cv=${style.contentVisibility}`);
-            }
-          }
-          log(`probe: ${control.tagName.toLowerCase()}(${textOf(control).slice(0, 20)}) focused=${document.activeElement === control} tabIndex=${control.tabIndex} ancestors: ${chain.join(" < ") || "none"}`);
-        }
         hidden.push(`${control.id || control.tagName.toLowerCase() + (control.name ? "[" + control.name + "]" : "") + "(" + textOf(control).slice(0, 24) + ")"} ` +
           `${round(at.top)}..${round(at.bottom)} at scrollY ${round(scrollY)}${behind ? " behind the primary" : ""}, in ${control.closest("[id]")?.id || "?"}, ` +
           `position ${getComputedStyle(control).position}`);
@@ -150,6 +154,10 @@
     }
     record("a control reached with the keyboard is in the window and not behind the primary", hidden.length === 0,
       hidden.length ? `${hidden.length} of ${controls.length}; first: ${hidden[0]}; then: ${hidden.slice(1, 4).join(" | ")}` : `${controls.length} controls`);
+    // The fixture parks the primary on a step of its own, disabled, and a disabled
+    // button cannot take focus. This measures where the keyboard can REACH it, so
+    // it is enabled in the DOM for the focus alone; nothing is pressed.
+    primary.disabled = false;
     primary.focus();
     await sleep(90);
     const last = rect(primary);
