@@ -128,6 +128,11 @@ func (r *Runner) Resolver() *Resolver { return r.resolver }
 
 // Request is one build.
 type Request struct {
+	// rootsStaged is set on the request a preview or a run hands its steps once
+	// the game data roots have been replaced by their staged directories: the
+	// folders the user chose were checked first (checkHeldFolders), so the
+	// resolver must not ask a staged copy, or a path only named, again.
+	rootsStaged bool
 	// PipelineID names the pipeline profile.
 	PipelineID string
 	// Sources names where an input came from, for the inputs that came from
@@ -583,6 +588,7 @@ func (r *Runner) previewStep(request Request, resolved profile.ResolvedStep, wir
 		Inputs:      inputs,
 		Options:     options,
 		ExtraArgs:   extra,
+		RootsStaged: request.rootsStaged,
 	})
 	return invocation, options, records, err
 }

@@ -56,6 +56,14 @@ type Request struct {
 	// [ValidateCustomArgs] here as well as where they are saved, so a binding
 	// edited by hand cannot put a NUL or a template into a command.
 	ExtraArgs []string
+	// RootsStaged says the folders in Roots are a build's own staged copies of
+	// the folders somebody chose — or, in a preview, the places they WOULD be
+	// staged, which do not exist yet — and that the caller asked each folder
+	// somebody chose what it must hold (`holds_any`) before staging it. The
+	// check is about the user's folder; asked again of a copy, or of a path a
+	// preview has only named, it would refuse a folder it had already accepted
+	// (NEW_1012, issue #40).
+	RootsStaged bool
 }
 
 // Command is the part of an invocation that determines what actually runs.
@@ -248,7 +256,7 @@ func resolveInvocation(p Profile, actionID string, request Request) (Invocation,
 	if err != nil {
 		return Invocation{}, fmt.Errorf("profile: resolving %s/%s: %w", meta.ID, actionID, err)
 	}
-	readRoots, writeRoots, err := resolveRoots(action, request.Roots)
+	readRoots, writeRoots, err := resolveRoots(action, request.Roots, request.RootsStaged)
 	if err != nil {
 		return Invocation{}, fmt.Errorf("profile: resolving %s/%s: %w", meta.ID, actionID, err)
 	}
@@ -670,7 +678,7 @@ func resolveEnvironment(action Action, env Env, hostEnv map[string]string) (map[
 	return out, nil
 }
 
-func resolveRoots(action Action, roots map[string]string) (read, write []string, err error) {
+func resolveRoots(action Action, roots map[string]string, staged bool) (read, write []string, err error) {
 	for _, r := range action.Roots {
 		resolved, ok := roots[r.Role]
 		if !ok || resolved == "" {
@@ -689,7 +697,7 @@ func resolveRoots(action Action, roots map[string]string) (read, write []string,
 		// same question readiness asks, asked again where the command is made,
 		// so a folder emptied or rebound since the page was drawn is refused
 		// here rather than compiled against.
-		if _, holds := r.Holds(resolved, func(p string) error { _, err := os.Stat(p); return err }); !holds {
+		if _, holds := r.Holds(resolved, func(p string) error { _, err := os.Stat(p); return err }); !staged && !holds {
 			return nil, nil, failure.As(failure.GameDataMissing, fmt.Errorf(
 				"the %q root on this machine is %s, which holds no %s: %s",
 				r.Role, resolved, r.HoldsText(), r.HoldsChoice()))

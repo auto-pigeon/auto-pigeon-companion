@@ -2,6 +2,7 @@ package build
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -261,6 +262,9 @@ func (r *Runner) stageGameData(request Request, steps []profile.ResolvedStep, la
 	if err := missingGameFolder(approved, access, packages); err != nil {
 		return request, err
 	}
+	if err := checkHeldFolders(approved, steps); err != nil {
+		return request, err
+	}
 	stage, err := q3vfs.Build(q3vfs.Request{
 		FSGame:   name,
 		Roots:    approved,
@@ -292,6 +296,7 @@ func (r *Runner) stageGameData(request Request, steps []profile.ResolvedStep, la
 
 	staged := request
 	staged.Roots = roots
+	staged.rootsStaged = true
 	return staged, nil
 }
 
@@ -316,6 +321,9 @@ func (r *Runner) previewGameData(request Request, steps []profile.ResolvedStep) 
 	if err := missingGameFolder(approved, access, packages); err != nil {
 		return request, err
 	}
+	if err := checkHeldFolders(approved, steps); err != nil {
+		return request, err
+	}
 	if err := q3vfs.CheckLayout(q3vfs.Request{FSGame: name, Roots: approved}); err != nil {
 		return request, err
 	}
@@ -328,5 +336,36 @@ func (r *Runner) previewGameData(request Request, steps []profile.ResolvedStep) 
 	}
 	staged := request
 	staged.Roots = roots
+	staged.rootsStaged = true
 	return staged, nil
+}
+
+// checkHeldFolders asks each folder the user approved for a game data role what
+// the document says it must hold (`holds_any`, NEW_1012 issue #40) — the same
+// question readiness asks, in the same words, before anything is staged or
+// previewed. For the built-in Quake III compiler it is `baseq3`: the folder that
+// CONTAINS it, not `baseq3` itself and not a folder beside it. A folder that is
+// not there, or is a file, is left to the stage and the checks that name those.
+func checkHeldFolders(approved map[string]string, steps []profile.ResolvedStep) error {
+	for _, role := range gameDataRoles {
+		path := approved[role]
+		if path == "" {
+			continue
+		}
+		if info, err := os.Stat(path); err != nil || !info.IsDir() {
+			continue
+		}
+		for _, resolved := range steps {
+			for _, ref := range resolved.Action.Roots {
+				if ref.Role != role || len(ref.HoldsAny) == 0 {
+					continue
+				}
+				if _, holds := ref.Holds(path, func(p string) error { _, err := os.Stat(p); return err }); !holds {
+					return failure.As(failure.GameDataMissing, fmt.Errorf(
+						"the %q folder %s holds no %s: %s", role, path, ref.HoldsText(), ref.HoldsChoice()))
+				}
+			}
+		}
+	}
+	return nil
 }

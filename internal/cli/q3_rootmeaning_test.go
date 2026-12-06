@@ -54,16 +54,31 @@ func TestAQuake3FolderMeansTheSameToReadinessPreviewRunAndTheCompiler(t *testing
 		wantRun bool
 		// role is the folder the refusal must name.
 		role string
+		// options are the build's own, for the folder that holds only a mod.
+		options []string
 	}
 	cases := []outcome{
 		{"the folder that contains baseq3, in a path with spaces, for both roots",
-			func(parent, project, beside string) folders { return folders{parent, project} }, true, ""},
+			func(parent, project, beside string) folders { return folders{parent, project} }, true, "", nil},
 		{"the game folder is baseq3 itself",
-			func(parent, project, beside string) folders { return folders{filepath.Join(parent, "baseq3"), project} }, false, "game_root"},
+			func(parent, project, beside string) folders { return folders{filepath.Join(parent, "baseq3"), project} }, false, "game_root", nil},
 		{"the project folder is baseq3 itself",
-			func(parent, project, beside string) folders { return folders{parent, filepath.Join(project, "baseq3")} }, false, "content_root"},
+			func(parent, project, beside string) folders { return folders{parent, filepath.Join(project, "baseq3")} }, false, "content_root", nil},
 		{"the project folder is a folder beside baseq3",
-			func(parent, project, beside string) folders { return folders{parent, beside} }, false, "content_root"},
+			func(parent, project, beside string) folders { return folders{parent, beside} }, false, "content_root", nil},
+		// A decision, not an accident: the built-in compiler asks every folder
+		// for baseq3, as the issue asked. Before NEW_1012 the build accepted a
+		// folder holding only the mod directory while readiness (once it asked)
+		// would not; now all four say the same thing.
+		{"the project folder holds only the mod directory named by fs_game",
+			func(parent, project, beside string) folders {
+				mod := filepath.Join(filepath.Dir(beside), "mod-only")
+				if err := os.MkdirAll(filepath.Join(mod, "themod", "textures"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				return folders{parent, mod}
+			}, false, "content_root",
+			[]string{"--option", "compile.mod=themod", "--option", "vis.mod=themod", "--option", "light.mod=themod"}},
 	}
 
 	for _, c := range cases {
@@ -114,9 +129,10 @@ func TestAQuake3FolderMeansTheSameToReadinessPreviewRunAndTheCompiler(t *testing
 
 			// 2. Preview, and 3. the run.
 			source := q3Source(t, "folder.map", "")
-			previewCode, _, previewErr := runCLI(t, env, "build", "preview", "--pipeline", builtin.Q3FastPreview,
-				"--input", "source_map="+source)
-			manifest, runCode, runErr := q3Build(t, env, source)
+			previewArgs := append([]string{"build", "preview", "--pipeline", builtin.Q3FastPreview,
+				"--input", "source_map=" + source}, c.options...)
+			previewCode, _, previewErr := runCLI(t, env, previewArgs...)
+			manifest, runCode, runErr := q3Build(t, env, source, c.options...)
 			if c.wantRun {
 				if previewCode != 0 || runCode != 0 || manifest == nil {
 					failed := ""
