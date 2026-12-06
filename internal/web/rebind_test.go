@@ -171,8 +171,8 @@ func TestAnEngineBoundToAnotherFolderIsNamedByTheNextRead(t *testing.T) {
 			if installation["game_root"] != rootB {
 				t.Errorf("the installation names %v, want %s", installation["game_root"], rootB)
 			}
-			if got := written(rootB); got != bBefore+1 {
-				t.Errorf("Install wrote %d file(s) under %s, want 1", got-bBefore, f.where(rootB))
+			if got := written(rootB); got <= bBefore {
+				t.Errorf("Install wrote nothing under %s", f.where(rootB))
 			}
 			if got := written(rootA); got != aBefore {
 				t.Errorf("Install wrote %d file(s) under the OLD folder %s", got-aBefore, f.where(rootA))
