@@ -61,7 +61,7 @@ func TestAQuake3FolderThatIsBaseq3ItselfIsNotReady(t *testing.T) {
 		if content != "" {
 			local.Roots[profile.RootContent] = content
 		}
-		return engine.Checker{Platform: currentPlatform()}.Check(catalog.Profile, catalog.Trust, catalog.Digest, local, "bsp")
+		return engine.Checker{Platform: currentPlatform()}.Check(catalog.Profile, catalog.Trust, catalog.Digest, local, "compile")
 	}
 	layoutFaults := func(problems engine.Problems) (named []string) {
 		for _, problem := range problems {
