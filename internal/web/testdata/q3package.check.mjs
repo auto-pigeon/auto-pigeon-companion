@@ -63,7 +63,7 @@ const engineView = () => ({
 const installation = () => ({
   id: "inst-1", kind: "managed", game_root: server.root, fs_game: "mod", base_game: "baseq3",
   base_path: server.root, archive: { path: server.root + "/mod/map.pk3" }, load_order: [], bound_packages: [],
-  complete: true,
+  complete: true, map_name: "map", map_member: { path: "maps/map.bsp", sha256: "sha256:00" },
 });
 const package_ = { id: "pkg-1", archive: { file: "map.pk3", sha256: "sha256:00", size: 1, entries: 1 }, complete: true,
   grants: [], plan: { not_carried: [] }, archive_path: "/p/map.pk3" };
@@ -157,6 +157,8 @@ for (const family of ["quake3", "quake2"]) {
   assert.equal(line(), "Its game folder: /games/C", label("and the line now names C"));
   await press("q3pkg-install");
   assert.equal(posted("/installs").length, installsBefore + 1, label("the second press installs"));
+  assert.match($("q3pkg-install-out").textContent, /Your game folder\/games\/C/,
+    label("the written installation names the folder it wrote to"));
   const sent = Object.keys(posted("/installs").at(-1).body).sort().join(",");
   assert.equal(sent, family === "quake2" ? "engine,mod,package" : "base_game,engine,into,mod,package",
     label("the request names no folder: the game folder is the engine's own setup"));
