@@ -550,13 +550,17 @@
                 <summary>Technical details</summary>
                 <div id="build-preview-out" class="preview"></div>
               </details>
-              <div class="brun-footer">
+            </section>
+              <!-- The one primary action, docked at the foot of this column: on a
+                   wide window it stays at the bottom of the viewport while the form
+                   is on screen (NEW_1012, issue #50); on a narrow one it is an
+                   ordinary element after Review. -->
+              <div class="brun-footer brun-dock">
                 <p id="play-start-message" class="message" role="status"></p>
                 <p id="build-start-message" class="message" role="status" hidden></p>
                 <button type="button" class="primary" id="play-start">Build &amp; Run</button>
                 <button type="button" class="primary" id="build-start" hidden disabled>Build</button>
               </div>
-            </section>
             </div>
           </div>
 
