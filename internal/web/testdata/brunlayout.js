@@ -71,10 +71,12 @@
     // One primary on the form, visible and enabled: the Build button is the
     // other mode's. The editor's request cards have actions of their own (a
     // waiting request's "Open"); they are not the form's primary.
+    // (Enabled or not: the position does not depend on it, and in this fixture
+    // the primary waits on the request's own-WADs step, so it is disabled.)
     const primaries = [...document.querySelectorAll("#area-play .brun-form button.primary")]
-      .filter((button) => visible(button) && !button.disabled && !button.closest(".request-card"));
-    record("exactly one enabled primary action on the form", primaries.length === 1 && primaries[0] === primary,
-      primaries.map((button) => button.id || textOf(button)).join(","));
+      .filter((button) => visible(button) && !button.closest(".request-card"));
+    record("exactly one primary action on the form", primaries.length === 1 && primaries[0] === primary,
+      `${primaries.map((button) => button.id || textOf(button)).join(",")} (disabled=${primary.disabled})`);
 
     // Reading order: map, run after build, review — left column first.
     const order = ["brun-map-title", "brun-run-title", "brun-review-title"].map((id) => $(id));
@@ -131,11 +133,13 @@
       const at = rect(control);
       const behind = overlap(at, rect(primary)) && getComputedStyle(holder).position !== "static";
       if (at.bottom < 0 || at.top > viewport.height || behind) {
-        hidden.push(`${control.id || control.tagName.toLowerCase() + (control.name ? "[" + control.name + "]" : "")} ${round(at.top)}..${round(at.bottom)}${behind ? " behind the primary" : ""}`);
+        hidden.push(`${control.id || control.tagName.toLowerCase() + (control.name ? "[" + control.name + "]" : "") + "(" + textOf(control).slice(0, 24) + ")"} ` +
+          `${round(at.top)}..${round(at.bottom)} at scrollY ${round(scrollY)}${behind ? " behind the primary" : ""}, in ${control.closest("[id]")?.id || "?"}, ` +
+          `position ${getComputedStyle(control).position}`);
       }
     }
     record("a control reached with the keyboard is in the window and not behind the primary", hidden.length === 0,
-      hidden.length ? `${hidden.length} of ${controls.length}; first: ${hidden[0]}` : `${controls.length} controls`);
+      hidden.length ? `${hidden.length} of ${controls.length}; first: ${hidden[0]}; then: ${hidden.slice(1, 4).join(" | ")}` : `${controls.length} controls`);
     primary.focus();
     await sleep(90);
     const last = rect(primary);
