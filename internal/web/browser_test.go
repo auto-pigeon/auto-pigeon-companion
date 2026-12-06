@@ -84,7 +84,6 @@ func findBrowser(t *testing.T) string {
 // with no session bus at all — 25 s per browser, ten browsers per run of this
 // package. A test profile holds no password, and a journey must not depend on,
 // or wait for, the machine's own keyring.
-//
 func headlessArguments(window, profileDir string) []string {
 	return []string{
 		"--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",
