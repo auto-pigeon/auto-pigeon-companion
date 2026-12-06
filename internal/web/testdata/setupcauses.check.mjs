@@ -123,4 +123,25 @@ const full = (id, name) => pipeline(id, name, [missing("Compile the map", "qbsp"
   assert.equal(field.querySelector(".choice-setup"), null, "the list stayed with nothing waiting");
 }
 
+// 5. NEW_1012 (issue #3): a folder chosen for an EARLIER version of a profile and a
+//    folder never chosen are two causes in the server's own words. The page adds
+//    no wording of its own: what it shows is the sentence the server sent, so a
+//    stale folder names the profile change and its role, and an unbound one says
+//    nothing was ever chosen.
+{
+  const stale = { fault: "missing_game_data", stale: true, step: "Compile the map", profile: "q3", profile_name: "Q3Map2", executable: "q3map2",
+    detail: "Q3Map2 changed since you set it up, so the project folder recorded for the earlier version needs choosing again. The project folder recorded for Q3Map2 holds no baseq3.",
+    summary: "Compile the map: stale", fix: "Choose the folder that CONTAINS baseq3." };
+  const unbound = { fault: "unbound_root", step: "Compile the map", profile: "q3", profile_name: "Q3Map2", executable: "q3map2",
+    detail: '"Compile" needs the project folder, and nothing on this machine says where that is.', summary: "Compile the map: unbound", fix: "" };
+  const [alone] = context.setupCauses(pipeline("p", "Q3", [stale]));
+  assert.match(alone.text, /changed since you set it up/, "a stale folder did not say the profile changed");
+  assert.match(alone.text, /project folder/, "a stale folder did not name its role");
+  const [never] = context.setupCauses(pipeline("p", "Q3", [unbound]));
+  assert.doesNotMatch(never.text, /changed/, "a folder never chosen was said to be stale");
+  // Both on one tool: two sentences, the second counted and not dropped.
+  const [both] = context.setupCauses(pipeline("p", "Q3", [stale, unbound]));
+  assert.match(both.text, /\(and 1 more\)$/);
+}
+
 console.log("setupcauses: one line per tool to set up, links to the tool, one closed list, exact words kept — ok");
