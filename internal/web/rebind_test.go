@@ -235,3 +235,42 @@ func bindHelper(t *testing.T, m *machine, profileID, program, gameRoot string) {
 		t.Fatalf("binding %s to %s = %d: %v", profileID, program, status, body["error"])
 	}
 }
+
+// NEW_992, the sibling of issue #2 on Build & Run: the same fact — where the
+// game is, and so where the run will write — drawn from an engine list that
+// was loaded when the area was shown. Driven in a real browser, with a Quake II
+// build: bound to A, the engine is bound to B under the open page, the person
+// comes back to the window, and the page names B, keeps every choice they made,
+// and the run writes into B.
+func TestBuildAndRunNamesTheNewFolderAfterTheEngineIsBoundAgain(t *testing.T) {
+	browser := findBrowser(t)
+	if browser == "" {
+		t.Skip("no Chrome-family browser on this machine; set AUCOM_TEST_BROWSER to name one")
+	}
+	m := newMachine(t)
+	m.preparePlay(t)
+	rootA, _ := m.prepareQ2Play(t)
+	rootB := filepath.Join(t.TempDir(), "Quake II moved")
+	pak0 := q2fixture.PAK([]string{"pics/colormap.pcx"}, map[string][]byte{"pics/colormap.pcx": q2fixture.PCX()})
+	if _, err := q2fixture.Write(filepath.Join(rootB, "baseq2"), map[string][]byte{"pak0.pak": pak0}); err != nil {
+		t.Fatal(err)
+	}
+	// The binding the engine has now, with only the game folder changed.
+	rebind := func() {
+		_, profileBody := m.call(http.MethodGet, "/api/v1/profiles/"+enginefixture.ProfileQ2ID, nil)
+		status, body := m.call(http.MethodPost, "/api/v1/profiles/"+enginefixture.ProfileQ2ID+"/bind", map[string]any{
+			"executables": map[string]string{"engine": mustExecutable(t)},
+			"roots":       map[string]string{"game_root": rootB, "content_root": m.content},
+			"approve":     true, "digest": profileBody["digest"],
+		})
+		if status != http.StatusOK {
+			t.Errorf("binding the engine to the second folder = %d: %v", status, body["error"])
+		}
+	}
+	drivePlayPageWith(t, m, browser, "1280,900", "rebind", "testdata/rebindjourney.js",
+		map[string]func(){"/journey/rebind": rebind},
+		map[string]any{
+			"pipeline_id": "aucom.fixture.q2-pipeline", "engine_id": enginefixture.ProfileQ2ID,
+			"root_before": rootA, "root_after": rootB,
+		})
+}
