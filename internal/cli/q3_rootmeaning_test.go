@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"archive/zip"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -43,9 +44,7 @@ func TestAQuake3FolderMeansTheSameToReadinessPreviewRunAndTheCompiler(t *testing
 		if err := os.MkdirAll(filepath.Join(parent, "baseq3"), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(parent, "baseq3", "pak0.pk3"), nil, 0o600); err != nil {
-			t.Fatal(err)
-		}
+		writeStandInPK3(t, filepath.Join(parent, "baseq3", "pak0.pk3"))
 		return parent, project, parent
 	}
 
@@ -120,7 +119,11 @@ func TestAQuake3FolderMeansTheSameToReadinessPreviewRunAndTheCompiler(t *testing
 			manifest, runCode, runErr := q3Build(t, env, source)
 			if c.wantRun {
 				if previewCode != 0 || runCode != 0 || manifest == nil {
-					t.Fatalf("a valid folder: preview exit %d (%s), run exit %d (%s)", previewCode, previewErr, runCode, runErr)
+					failed := ""
+					if manifest != nil {
+						failed = manifest.Error
+					}
+					t.Fatalf("a valid folder: preview exit %d (%s), run exit %d (%s %s)", previewCode, previewErr, runCode, runErr, failed)
 				}
 				// 4. The compiler's own command line: every base path is the
 				// build's staged copy, never a folder the user chose.
@@ -150,6 +153,9 @@ func TestAQuake3FolderMeansTheSameToReadinessPreviewRunAndTheCompiler(t *testing
 					}
 				}
 			} else {
+				if manifest != nil {
+					runErr += " " + manifest.Error
+				}
 				for name, said := range map[string]string{"preview": previewErr, "run": runErr} {
 					if !strings.Contains(said, sentence) || !strings.Contains(said, c.role) {
 						t.Errorf("the %s must refuse by name (%s, %q); it said %q", name, c.role, sentence, said)
@@ -184,6 +190,7 @@ func TestAQuake3FolderReachedThroughALinkAndAMissingMapAreEachRefusedForTheirOwn
 	if err := os.MkdirAll(filepath.Join(real, "baseq3"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	writeStandInPK3(t, filepath.Join(real, "baseq3", "pak0.pk3"))
 	link := filepath.Join(t.TempDir(), "q3-link")
 	if err := os.Symlink(real, link); err != nil {
 		t.Skipf("no symlinks here: %v", err)
@@ -198,8 +205,15 @@ func TestAQuake3FolderReachedThroughALinkAndAMissingMapAreEachRefusedForTheirOwn
 
 	missing := filepath.Join(t.TempDir(), "not-there.map")
 	manifest, code, stderr = q3Build(t, env, missing)
-	if code == 0 || !strings.Contains(stderr, "source_map") || strings.Contains(stderr, "CONTAINS baseq3") {
-		t.Errorf("a missing map: exit %d, stderr %q — want a refusal that names the map and not the folders", code, stderr)
+	said := stderr
+	if manifest != nil {
+		said += " " + manifest.Error
+		for _, step := range manifest.Steps {
+			said += " " + step.Error
+		}
+	}
+	if code == 0 || !strings.Contains(said, "source_map") || strings.Contains(said, "CONTAINS baseq3") {
+		t.Errorf("a missing map: exit %d, said %q — want a refusal that names the map and not the folders", code, said)
 	}
 	if manifest != nil && ranSteps(manifest) != 0 {
 		t.Errorf("a missing map started %d step(s)", ranSteps(manifest))
@@ -243,4 +257,28 @@ func fingerprint(t *testing.T, roots ...string) string {
 		hash.Write([]byte(strings.Join(lines, "\n")))
 	}
 	return hex.EncodeToString(hash.Sum(nil))[:16]
+}
+
+// writeStandInPK3 writes a one-member archive that parses as a PK3. It holds no
+// id Software content: the member is a note saying what it is.
+func writeStandInPK3(t *testing.T, path string) {
+	t.Helper()
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive := zip.NewWriter(file)
+	member, err := archive.Create("README-standin.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := member.Write([]byte("stands in for the base game's pak0.pk3; no id Software content here\n")); err != nil {
+		t.Fatal(err)
+	}
+	if err := archive.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
 }
