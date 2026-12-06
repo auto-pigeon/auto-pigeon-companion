@@ -180,9 +180,15 @@ func grantedPermissions(local binding.LocalBinding) []string {
 func describeProblems(problems engine.Problems) []map[string]any {
 	items := make([]map[string]any, 0, len(problems))
 	for _, problem := range problems {
-		items = append(items, map[string]any{
+		item := map[string]any{
 			"fault": problem.Fault, "summary": problem.Summary, "fix": problem.Fix,
-		})
+		}
+		if problem.Stale {
+			// The folder was recorded for an earlier version of the profile
+			// (NEW_1012, issue #3): said apart from a folder never chosen.
+			item["stale"] = true
+		}
+		items = append(items, item)
 	}
 	return items
 }

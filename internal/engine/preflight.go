@@ -67,6 +67,13 @@ type Problem struct {
 	// Fix says what to do about it. Every problem has one; a problem a user
 	// cannot act on is a problem that should not have been reported to them.
 	Fix string `json:"fix"`
+	// Stale says the folder this problem is about was recorded for an EARLIER
+	// version of the document (the binding's digest is not the document's now),
+	// and this version does not accept it or needs one the earlier setup never
+	// chose (NEW_1012, issue #3). It is set only on a root's problem, and never
+	// on a folder that was never chosen at all: "it changed under you" and "you
+	// have not done this yet" are different things to tell a person.
+	Stale bool `json:"stale,omitempty"`
 }
 
 func (p Problem) Error() string { return p.Summary + " " + p.Fix }
@@ -207,7 +214,11 @@ func (c Checker) Check(document profile.Profile, trust profile.Trust, digest str
 			problems = append(problems, c.nativeProblems(document, action, local, program)...)
 		}
 	}
-	problems = append(problems, c.rootProblems(document, action, local)...)
+	earlier := ""
+	if stale {
+		earlier = local.ProfileDigest
+	}
+	problems = append(problems, c.rootProblems(document, action, local, earlier)...)
 	return problems
 }
 
@@ -414,8 +425,17 @@ func executableFile(document profile.Profile, name string) string {
 
 // rootProblems checks every root the action declares, and treats the game root
 // specially: an empty directory is a configured root and still not a game.
-func (c Checker) rootProblems(document profile.Profile, action profile.Action, local binding.LocalBinding) Problems {
+//
+// earlier is the digest the binding was recorded for when it is not the
+// document's own now, and "" otherwise. A folder problem on such a binding says
+// the profile changed since the folder was chosen (NEW_1012, issue #3); the
+// problem of a folder that was never chosen at all is said as it always was.
+func (c Checker) rootProblems(document profile.Profile, action profile.Action, local binding.LocalBinding, earlier string) Problems {
 	var problems Problems
+	changed := func(role string) string {
+		return fmt.Sprintf("%s changed since you set it up, so the %s recorded for the earlier version needs choosing again. ",
+			document.Metadata().Name, phrase(role))
+	}
 	for _, ref := range action.Roots {
 		if ref.Role == profile.RootWorkspace {
 			continue // created per job; it never exists in advance.
@@ -425,32 +445,48 @@ func (c Checker) rootProblems(document profile.Profile, action profile.Action, l
 			continue
 		}
 		if path == "" {
-			problems = append(problems, Problem{
+			problem := Problem{
 				Fault:   FaultUnboundRoot,
 				Summary: fmt.Sprintf("%q needs the %s, and nothing on this machine says where that is.", action.Title, phrase(ref.Role)),
 				Fix:     rootFix(document, ref.Role, "Set it: `companion engine bind "+document.Metadata().ID+" "+flagFor(ref.Role)+"`."),
-			})
+			}
+			if earlier != "" {
+				problem.Stale = true
+				problem.Summary = fmt.Sprintf("%q needs the %s. %s changed since you set it up, and the setup recorded for the earlier version never chose one.",
+					action.Title, phrase(ref.Role), document.Metadata().Name)
+			}
+			problems = append(problems, problem)
 			continue
 		}
 		if info, err := c.stat(path); err != nil || !info.IsDir() {
-			problems = append(problems, Problem{
+			problem := Problem{
 				Fault:   FaultMissingRoot,
 				Summary: fmt.Sprintf("The %s recorded for %s is not a directory: %s.", phrase(ref.Role), document.Metadata().Name, path),
 				Fix:     rootFix(document, ref.Role, "It was moved or removed. Set it again with `companion engine bind`."),
-			})
+			}
+			if earlier != "" {
+				problem.Stale = true
+				problem.Summary = changed(ref.Role) + problem.Summary
+			}
+			problems = append(problems, problem)
 			continue
 		}
 		if _, holds := ref.Holds(path, func(p string) error { _, err := c.stat(p); return err }); !holds {
 			// The document names what the folder must hold (Q2_008), because
 			// the program itself does not refuse the wrong one: Quake II's
 			// qbsp handed the folder above baseq2 exits 0 with no textures.
-			problems = append(problems, Problem{
+			problem := Problem{
 				Fault: FaultMissingGameData,
 				Summary: fmt.Sprintf("The %s recorded for %s holds no %s, so it is not the folder %q reads: %s.",
 					phrase(ref.Role), document.Metadata().Name, ref.HoldsText(), action.Title, path),
 				Fix: capitalize(ref.HoldsChoice()) + ". " +
 					rootFix(document, ref.Role, "Set it with `companion engine bind "+document.Metadata().ID+" "+flagFor(ref.Role)+"`."),
-			})
+			}
+			if earlier != "" {
+				problem.Stale = true
+				problem.Summary = changed(ref.Role) + problem.Summary
+			}
+			problems = append(problems, problem)
 			continue
 		}
 		if ref.Role == profile.RootGame {
