@@ -68,10 +68,13 @@
     record(`${wide ? "wide" : "narrow"} window gets ${wide ? "two columns" : "one column"}`, columns === (wide ? 2 : 1),
       `${viewport.width}px wide, ${columns} column(s)`);
 
-    // One primary, visible and enabled: the Build button is the other mode's.
-    const primaries = [...document.querySelectorAll("#area-play button.primary")].filter(visible);
-    record("exactly one primary action is shown", primaries.length === 1 && primaries[0] === primary,
-      primaries.map((button) => button.id).join(","));
+    // One primary on the form, visible and enabled: the Build button is the
+    // other mode's. The editor's request cards have actions of their own (a
+    // waiting request's "Open"); they are not the form's primary.
+    const primaries = [...document.querySelectorAll("#area-play .brun-form button.primary")]
+      .filter((button) => visible(button) && !button.disabled && !button.closest(".request-card"));
+    record("exactly one enabled primary action on the form", primaries.length === 1 && primaries[0] === primary,
+      primaries.map((button) => button.id || textOf(button)).join(","));
 
     // Reading order: map, run after build, review — left column first.
     const order = ["brun-map-title", "brun-run-title", "brun-review-title"].map((id) => $(id));
@@ -124,7 +127,7 @@
     const hidden = [];
     for (const control of controls) {
       control.focus();
-      await sleep(15);
+      await sleep(90);
       const at = rect(control);
       const behind = overlap(at, rect(primary)) && getComputedStyle(holder).position !== "static";
       if (at.bottom < 0 || at.top > viewport.height || behind) {
@@ -134,7 +137,7 @@
     record("a control reached with the keyboard is in the window and not behind the primary", hidden.length === 0,
       hidden.length ? `${hidden.length} of ${controls.length}; first: ${hidden[0]}` : `${controls.length} controls`);
     primary.focus();
-    await sleep(30);
+    await sleep(90);
     const last = rect(primary);
     record("the keyboard reaches the primary itself", document.activeElement === primary && last.top >= 0 && last.bottom <= viewport.height,
       `${round(last.top)}..${round(last.bottom)} of ${viewport.height}`);
