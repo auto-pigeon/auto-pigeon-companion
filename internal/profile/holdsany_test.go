@@ -75,3 +75,61 @@ func TestHoldsAnyIsAnsweredByTheFolderItself(t *testing.T) {
 		t.Fatal("a root that names nothing must hold what it needs")
 	}
 }
+
+// NEW_1012, issue #40: a name with no extension is a folder the root must
+// CONTAIN, and the refusal says so in the Quake III build's own words. A file
+// name keeps the sentence Quake II has always had: its mistake is the opposite.
+func TestHoldsChoiceSaysWhichFolderForAFolderAndForAFile(t *testing.T) {
+	folder := RootRef{Role: RootContent, Access: AccessRead, HoldsAny: []string{"baseq3"}}
+	if !folder.HoldsFolders() {
+		t.Fatal("baseq3 was read as a file")
+	}
+	if got, want := folder.HoldsChoice(), "choose the folder that CONTAINS baseq3, not baseq3 itself and not a folder beside it"; got != want {
+		t.Errorf("a folder name: %q, want %q", got, want)
+	}
+	file := RootRef{Role: RootGame, Access: AccessRead, HoldsAny: []string{"pak0.pak", "pics/colormap.pcx"}}
+	if file.HoldsFolders() {
+		t.Fatal("a game's files were read as folders")
+	}
+	if got, want := file.HoldsChoice(), "choose the folder that holds pak0.pak or pics/colormap.pcx itself — not the folder above it"; got != want {
+		t.Errorf("a file name: %q, want %q", got, want)
+	}
+	// One file among folder names is a file: the sentence must not promise a
+	// folder it cannot check for.
+	if (RootRef{HoldsAny: []string{"baseq3", "pak0.pk3"}}).HoldsFolders() {
+		t.Error("a list with a file in it was read as folders")
+	}
+	if (RootRef{}).HoldsFolders() {
+		t.Error("a root that names nothing was read as folders")
+	}
+}
+
+// The same question on a path the way a Windows person has it — spaces, a drive
+// — with the filesystem injected, so the answer is the one `baseq3` under THAT
+// folder gives on whichever platform this runs: `Holds` joins with the
+// platform's own separator and the entries are written with forward slashes.
+func TestAFolderNameIsLookedForInsideTheBoundFolderWhateverItsPath(t *testing.T) {
+	ref := RootRef{Role: RootContent, Access: AccessRead, HoldsAny: []string{"baseq3"}}
+	for _, root := range []string{
+		`C:\Games\Quake III Arena`,
+		`/home/me/Games/Quake III Arena`,
+		`/home/me/Games/Quake III Arena/baseq3`,
+	} {
+		asked := []string{}
+		stat := func(p string) error {
+			asked = append(asked, p)
+			if p == filepath.Join(`C:\Games\Quake III Arena`, "baseq3") || p == filepath.Join(`/home/me/Games/Quake III Arena`, "baseq3") {
+				return nil
+			}
+			return os.ErrNotExist
+		}
+		_, holds := ref.Holds(root, stat)
+		parent := root != `/home/me/Games/Quake III Arena/baseq3`
+		if holds != parent {
+			t.Errorf("%s: holds = %v, want %v (asked %v)", root, holds, parent, asked)
+		}
+		if len(asked) != 1 || asked[0] != filepath.Join(root, "baseq3") {
+			t.Errorf("%s: looked at %v, want only %s", root, asked, filepath.Join(root, "baseq3"))
+		}
+	}
+}

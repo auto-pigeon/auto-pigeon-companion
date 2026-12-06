@@ -944,7 +944,7 @@
         },
         "holds_any": {
           "type": "array",
-          "description": "Relative paths, with forward slashes, at least one of which the folder bound to this role must hold. Readiness and the executor refuse a folder that holds none of them. Not allowed on the workspace.",
+          "description": "Relative paths, with forward slashes, at least one of which the folder bound to this role must hold. Readiness and the executor refuse a folder that holds none of them. A name with no extension (`baseq3`) is read as a folder the root must CONTAIN, and the refusal says so; a file name (`pak0.pak`) as a file the folder holds itself. Not allowed on the workspace.",
           "maxItems": 8,
           "items": {
             "type": "string",

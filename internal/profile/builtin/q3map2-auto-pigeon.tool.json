@@ -496,12 +496,14 @@
         {
           "role": "game_root",
           "access": "read",
-          "purpose": "read the base game's shader scripts and textures, whose surfaceparms are baked into the BSP"
+          "purpose": "read the base game's shader scripts and textures, whose surfaceparms are baked into the BSP",
+          "holds_any": ["baseq3"]
         },
         {
           "role": "content_root",
           "access": "read",
-          "purpose": "read your own shaders and textures, which overlay the base game's"
+          "purpose": "read your own shaders and textures, which overlay the base game's",
+          "holds_any": ["baseq3"]
         }
       ],
       "timeout_seconds": 3600
@@ -675,12 +677,14 @@
         {
           "role": "game_root",
           "access": "read",
-          "purpose": "read the base game content Q3Map2 loads at startup"
+          "purpose": "read the base game content Q3Map2 loads at startup",
+          "holds_any": ["baseq3"]
         },
         {
           "role": "content_root",
           "access": "read",
-          "purpose": "read your own content, which overlays the base game's"
+          "purpose": "read your own content, which overlays the base game's",
+          "holds_any": ["baseq3"]
         }
       ],
       "timeout_seconds": 21600
@@ -940,12 +944,14 @@
         {
           "role": "game_root",
           "access": "read",
-          "purpose": "read the base game's shaders, whose light emission this stage uses"
+          "purpose": "read the base game's shaders, whose light emission this stage uses",
+          "holds_any": ["baseq3"]
         },
         {
           "role": "content_root",
           "access": "read",
-          "purpose": "read your own shaders, which overlay the base game's"
+          "purpose": "read your own shaders, which overlay the base game's",
+          "holds_any": ["baseq3"]
         }
       ],
       "timeout_seconds": 21600

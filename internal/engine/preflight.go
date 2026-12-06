@@ -391,6 +391,14 @@ func rootFix(document profile.Profile, role, engineFix string) string {
 	return engineFix
 }
 
+// capitalize starts a sentence fragment with a capital letter.
+func capitalize(text string) string {
+	if text == "" {
+		return text
+	}
+	return strings.ToUpper(text[:1]) + text[1:]
+}
+
 func executableFile(document profile.Profile, name string) string {
 	engine, ok := document.(*profile.EngineProfile)
 	if !ok {
@@ -440,7 +448,7 @@ func (c Checker) rootProblems(document profile.Profile, action profile.Action, l
 				Fault: FaultMissingGameData,
 				Summary: fmt.Sprintf("The %s recorded for %s holds no %s, so it is not the folder %q reads: %s.",
 					phrase(ref.Role), document.Metadata().Name, ref.HoldsText(), action.Title, path),
-				Fix: "Choose the folder that holds " + ref.HoldsText() + " itself — not the folder above it. " +
+				Fix: capitalize(ref.HoldsChoice()) + ". " +
 					rootFix(document, ref.Role, "Set it with `companion engine bind "+document.Metadata().ID+" "+flagFor(ref.Role)+"`."),
 			})
 			continue

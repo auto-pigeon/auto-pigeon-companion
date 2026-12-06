@@ -691,8 +691,8 @@ func resolveRoots(action Action, roots map[string]string) (read, write []string,
 		// here rather than compiled against.
 		if _, holds := r.Holds(resolved, func(p string) error { _, err := os.Stat(p); return err }); !holds {
 			return nil, nil, failure.As(failure.GameDataMissing, fmt.Errorf(
-				"the %q root on this machine is %s, which holds no %s; choose the folder that does",
-				r.Role, resolved, r.HoldsText()))
+				"the %q root on this machine is %s, which holds no %s: %s",
+				r.Role, resolved, r.HoldsText(), r.HoldsChoice()))
 		}
 		read = append(read, resolved)
 		if r.Access == AccessReadWrite {

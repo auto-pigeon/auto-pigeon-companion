@@ -52,6 +52,11 @@ type RootRef struct {
 	// is wrong, so the Quake II profiles name `pak0.pak` and
 	// `pics/colormap.pcx`. Asked by readiness and again when a command is
 	// resolved; a folder that holds none of them is refused by name.
+	//
+	// A name with no extension is a FOLDER the root must contain — the Quake
+	// III documents name `baseq3` (NEW_1012, issue #40) — and the refusal then
+	// says which folder to choose in the words the build itself uses, see
+	// [RootRef.HoldsChoice].
 	HoldsAny []string `json:"holds_any,omitempty"`
 }
 
@@ -75,6 +80,40 @@ func (r RootRef) Holds(dir string, stat func(string) error) (string, bool) {
 
 // HoldsText is [RootRef.HoldsAny] for a sentence: "pak0.pak or pics/colormap.pcx".
 func (r RootRef) HoldsText() string { return strings.Join(r.HoldsAny, " or ") }
+
+// HoldsFolders reports whether every name in [RootRef.HoldsAny] is a FOLDER the
+// root must contain, which is how a name with no extension is read (`baseq3`),
+// as opposed to a file a game folder carries (`pak0.pak`, `pics/colormap.pcx`).
+//
+// It decides only what the refusal SAYS. The check itself is the same for both:
+// at least one of the names must exist inside the bound folder. The two are
+// worded differently because the mistakes are opposite: a Quake II folder is
+// usually wrong by being the one ABOVE `baseq2`, a Quake III folder by being
+// `baseq3` itself, or a folder beside it (NEW_1012, issue #40).
+func (r RootRef) HoldsFolders() bool {
+	if len(r.HoldsAny) == 0 {
+		return false
+	}
+	for _, want := range r.HoldsAny {
+		if strings.Contains(path.Base(want), ".") {
+			return false
+		}
+	}
+	return true
+}
+
+// HoldsChoice is the sentence that says which folder to choose when the bound
+// one holds none of [RootRef.HoldsAny]: one sentence for the readiness checker
+// and one for the command that is about to be made, so a page and a run cannot
+// tell somebody two different things about the same folder. For a folder name
+// it is the sentence the Quake III build itself gives (internal/q3vfs).
+func (r RootRef) HoldsChoice() string {
+	text := r.HoldsText()
+	if r.HoldsFolders() {
+		return fmt.Sprintf("choose the folder that CONTAINS %s, not %s itself and not a folder beside it", text, text)
+	}
+	return fmt.Sprintf("choose the folder that holds %s itself — not the folder above it", text)
+}
 
 func (r RootRef) validate(c *collector) {
 	c.child(field("role"), func(c *collector) {
