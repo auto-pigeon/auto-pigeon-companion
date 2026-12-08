@@ -73,6 +73,10 @@ const (
 	// (`_external_map`). Its own class, because the editor can say exactly
 	// what to remove (NEW_515, AUCOM #44).
 	MapExternalFile = "map_external_file"
+	// MapNoPointEntity: a map for `qbsp` that holds no point entity, refused
+	// before any compiler starts (internal/build pointentity.go, NEW_1027,
+	// auto-pigeon-editor #34).
+	MapNoPointEntity = "map_no_point_entity"
 	// FatalDiagnostic: a profile's `fatal` rule matched and named no class.
 	FatalDiagnostic = "fatal_diagnostic"
 	// PackageHeld: a Quake III map package was not written because something

@@ -57,6 +57,10 @@ type Options struct {
 	// bundled converter. Nil refuses every input that came from Auto-Pigeon and
 	// is map text; a local file is staged as it is either way.
 	CanonicalMap CanonicalMapFunc
+	// PointEntities counts the point entities of a staged `qbsp` map, which is
+	// refused when it has none (pointentity.go, NEW_1027):
+	// converter.PointEntities over the bundled converter. Nil checks nothing.
+	PointEntities PointEntitiesFunc
 	// Hold is taken for the whole of a Run and released when it returns. A
 	// pipeline resolves each stage's program when the stage starts, so a
 	// managed toolchain switched between two stages would build one map with
