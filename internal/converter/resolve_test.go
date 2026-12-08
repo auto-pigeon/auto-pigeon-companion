@@ -163,16 +163,18 @@ func TestAConverterNamingNoAPMapVersionIsRefused(t *testing.T) {
 
 // A converter that does not enforce the compile boundary this build was tested
 // with is refused: a map from Auto-Pigeon is compiled only as the copy its
-// `canonical-map` writes (NEW_434). A 1.0 converter has none at all.
+// `canonical-map` writes (NEW_434). A 1.0 converter has none at all, and a 1.1
+// converter has no `map-facts` (NEW_1027).
 func TestAConverterWithoutTheCompileBoundaryIsRefused(t *testing.T) {
 	for name, answer := range map[string]string{
 		"another rule": strings.Replace(protocolAnswer("1.2"), `"canonical-map/1"`, `"canonical-map/0"`, 1),
 		"no rule":      strings.Replace(protocolAnswer("1.2"), `,"compile_boundary":"canonical-map/1"`, "", 1),
 		"protocol 1.0": strings.Replace(protocolAnswer("1.0"), `,"compile_boundary":"canonical-map/1"`, "", 1),
+		"protocol 1.1": protocolAnswer("1.1"),
 	} {
 		b := newBundle(t, answer, "")
 		if _, err := b.resolver().Resolve(context.Background()); err == nil ||
-			!(strings.Contains(err.Error(), "canonical-map") || strings.Contains(err.Error(), "1.1 is required")) {
+			!(strings.Contains(err.Error(), "canonical-map") || strings.Contains(err.Error(), converter.RequiredProtocol+" is required")) {
 			t.Fatalf("%s: a converter without the compile boundary was accepted: %v", name, err)
 		}
 	}
