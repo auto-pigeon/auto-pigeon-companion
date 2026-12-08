@@ -132,9 +132,9 @@ These are unconditional. Everything else is routed.
   whenever your assigned work needs it, without asking; no force-push, no history rewrite, no tag replacement, one
   batched push, then follow its build and release to the end. The rule and what every push owes:
   `docs/agent/aucom.release-verification.md` ("Pushing to main is pre-authorized here").
-- **Never edit a sibling repository** unless the active prompt names it as a mutation target. That
-  includes `auto-pigeon-launcher/`, which still exists and now carries only a deprecation notice.
-  Agents may inspect siblings and run their public CLI/API when a prompt needs it.
+- **Sibling repositories and `$MAPPER_ROOT` are readable and writable** (HITL 2026-12-08,
+  `../AGENTS.md`). `auto-pigeon-launcher/`
+  still exists and now carries only a deprecation notice.
 - **Run-specific and generated material belongs under `$MAPPER_ROOT/LLM/`**, never in this
   checkout: handoffs, reports, screenshots, test logs, generated bundles and acceptance records.
 - **No component may compile in where another component lives.** The workspace root is the

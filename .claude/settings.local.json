@@ -7,15 +7,7 @@
     ],
     "deny": [
       "Read(**/run-sequence.sh)",
-      "Edit(**/run-sequence.sh)",
-      "Edit(**/ai-mapcopilot/**)",
-      "Edit(**/auto-pigeon/**)",
-      "Edit(**/auto-pigeon-collaboration/**)",
-      "Edit(**/auto-pigeon-gallery/**)",
-      "Edit(**/auto-pigeon-launcher/**)",
-      "Edit(**/auto-pigeon-libraries/**)",
-      "Edit(**/auto-pigeon-telemetry/**)",
-      "Edit(**/mapper-code/mapper/**)"
+      "Edit(**/run-sequence.sh)"
     ],
     "allow": [
       "Bash(trail:*)",
