@@ -23,7 +23,7 @@ import (
 // converter must speak the same major and at least this minor. 1.1 is the one
 // with `canonical-map`, which every build of a map from Auto-Pigeon runs
 // (NEW_434).
-const RequiredProtocol = "1.1"
+const RequiredProtocol = "1.2"
 
 // ExecutableBase is the converter's program name, and what it must call itself in the handshake.
 const ExecutableBase = "auto-pigeon-mapio"

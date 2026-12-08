@@ -684,6 +684,9 @@ func (r *Runner) stageInputs(ctx context.Context, pipeline *profile.PipelineProf
 		} else if err := copyFile(source, destination); err != nil {
 			return nil, fmt.Errorf("the input %q: %w", input.Name, err)
 		}
+		if err := r.checkPointEntity(ctx, input.Role, destination); err != nil {
+			return nil, fmt.Errorf("the input %q: %w", input.Name, err)
+		}
 		digest, size, err := digestFile(destination)
 		if err != nil {
 			return nil, err

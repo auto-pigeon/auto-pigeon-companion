@@ -442,6 +442,9 @@ func (s *Server) buildRunner(announce func(*build.Manifest)) (*build.Runner, err
 		CanonicalMap: func(ctx context.Context, source, destination string) ([]string, error) {
 			return converter.CanonicalMap(ctx, s.runner, source, destination)
 		},
+		PointEntities: func(ctx context.Context, path string) (int, error) {
+			return converter.PointEntities(ctx, s.runner, path)
+		},
 	})
 }
 

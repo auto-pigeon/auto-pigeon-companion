@@ -165,6 +165,9 @@ func openRunner(env *Env, service *job.Service, settings config.Config) (*build.
 		CanonicalMap: func(ctx context.Context, source, destination string) ([]string, error) {
 			return converter.CanonicalMap(ctx, mapConverter, source, destination)
 		},
+		PointEntities: func(ctx context.Context, path string) (int, error) {
+			return converter.PointEntities(ctx, mapConverter, path)
+		},
 	})
 }
 

@@ -52,8 +52,10 @@ and a wrong answer to any is a refusal:
    `converter.RequiredDirections`, name the APMap versions it reads and writes, and name
    `converter.RequiredCompileBoundary` as its `compile_boundary` (`NEW_434`).
 
-The required protocol is `converter.RequiredProtocol` (`"1.1"`, `build/converter.json` beside it),
-compiled in. 1.1 added `canonical-map`, the compile boundary every map from Auto-Pigeon passes before a
+The required protocol is `converter.RequiredProtocol` (`"1.2"`, `build/converter.json` beside it),
+compiled in. 1.2 added `map-facts`, which counts a staged map's point entities so a Quake 1 or II build with
+none starts no compiler (`internal/build/pointentity.go`, `NEW_1027`, auto-pigeon-editor #34); only a count
+of none refuses — no count (no converter, a map the reader cannot read) compiles as before. 1.1 added `canonical-map`, the compile boundary every map from Auto-Pigeon passes before a
 build stages it (`internal/build/mapconfine.go`; the rule is `cmd/mapio/canonical.go`): a 1.0 converter has
 none, so it is refused in the handshake rather than trusted. A build with no converter refuses a map from
 Auto-Pigeon instead of compiling the downloaded bytes. The bundled converter is
@@ -64,7 +66,9 @@ Without a required protocol the Companion would be trusting a version NUMBER to 
 is exactly the assumption a rebuilt or forked converter breaks.
 
 `cmd/mapio`'s contract is its protocol document: `version`, `protocol --json`,
-`convert --<direction> --input <file> --output <dir> [--json]` and
+`convert --<direction> --input <file> --output <dir> [--json]`,
+`map-facts --input <file.map> [--json]` (reads only; a map it cannot read whole is reason `map_unreadable`
+and no count) and
 `canonical-map --input <file.map> --output <new file> [--json]` (which writes a new file only, follows no
 link, and refuses with reason `map_refused` and a sentence that names the entity and line, never the value;
 an external map file adds `"refusal":"external_map"`, which an older reader ignores — `NEW_515`). Exit 0 wrote the output, 1 did not, 2 was

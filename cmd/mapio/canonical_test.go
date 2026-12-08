@@ -646,7 +646,7 @@ func TestTheProtocolNamesTheCompileBoundary(t *testing.T) {
 	if err := json.Unmarshal([]byte(stdout.String()), &document); err != nil {
 		t.Fatal(err)
 	}
-	if document.Protocol != "1.1" || document.Capabilities.CompileBoundary != CompileBoundary {
+	if document.Protocol != "1.2" || document.Capabilities.CompileBoundary != CompileBoundary {
 		t.Fatalf("protocol %q, compile boundary %q", document.Protocol, document.Capabilities.CompileBoundary)
 	}
 }

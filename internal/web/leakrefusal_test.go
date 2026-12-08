@@ -52,15 +52,15 @@ var realWebMapio = sync.OnceValues(func() (string, error) {
 	return path, nil
 })
 
-// realCanonicalConverter is the fixture converter whose `canonical-map` is the
-// real one.
+// realCanonicalConverter is the fixture converter whose `canonical-map` and
+// `map-facts` are the real ones.
 type realCanonicalConverter struct {
 	fixtureConverter
 	mapio string
 }
 
 func (c *realCanonicalConverter) Run(ctx context.Context, subcommand string, args ...string) ([]byte, error) {
-	if subcommand == "canonical-map" {
+	if subcommand == "canonical-map" || subcommand == "map-facts" {
 		return converter.NewOverrideRunner(c.mapio).Run(ctx, subcommand, args...)
 	}
 	return c.fixtureConverter.Run(ctx, subcommand, args...)
@@ -197,12 +197,19 @@ func q2RefusalMachine(t *testing.T) (*machine, string) {
 }
 
 // q2Room is a sealed-looking Quake II room: one brush in worldspawn, naming
-// the measured control the stand-in replays, and whatever entities follow.
+// the measured control the stand-in replays, a player start, and whatever
+// entities follow.
 func q2Room(control string, entities ...string) string {
+	start := "{\n\"classname\" \"info_player_start\"\n\"origin\" \"0 0 32\"\n}\n"
+	return q2Shell(control) + start + strings.Join(entities, "")
+}
+
+// q2Shell is q2Room's worldspawn alone: a map with no point entity.
+func q2Shell(control string) string {
 	face := "( -64 -64 -16 ) ( -64 -63 -16 ) ( -64 -64 -15 ) e1u1/floor1_3 0 0 0 1 1\n"
 	text := "{\n\"classname\" \"worldspawn\"\n\"" + q2ControlKey + "\" \"" + control + "\"\n{\n" +
 		strings.Repeat(face, 6) + "}\n}\n"
-	return text + strings.Join(entities, "")
+	return text
 }
 
 // externalMapEntity is the harmless refusal vector of NEW_507A's
@@ -579,4 +586,31 @@ func TestCancelRefusalAndVerdictAreDifferentAnswers(t *testing.T) {
 		}
 		m.awaitStatus(request.RequestID, "returned", 10*time.Second)
 	}
+}
+
+// NEW_1027 (auto-pigeon-editor #34): a leak test of a map with no point entity
+// has nothing to flood from. It is refused at staging, qbsp never runs, and the
+// editor is told `blocked map_no_point_entity` rather than "not tested" after a
+// compile.
+func TestALeakTestOfAMapWithNoPointEntityTellsTheEditorWhy(t *testing.T) {
+	m, qbspRan := q2RefusalMachine(t)
+	m.saveQ2Map("n1027nopoint", 1, q2Shell("a_sealed"))
+	link := m.receiveLeakLink(strings.Repeat("6", 32), "quake2")
+	jobs := len(m.jobIDs())
+	id, manifest := m.pressQ2Leak(link)
+	if manifest["state"] != "failed" || manifest["failure_class"] != failure.MapNoPointEntity ||
+		!strings.Contains(manifest["error"].(string), "info_player_start") {
+		t.Fatalf("the refused build: %v", manifest)
+	}
+	if got := len(m.jobIDs()); got != jobs {
+		t.Fatalf("the refused build started %d job(s)", got-jobs)
+	}
+	if _, err := os.Stat(qbspRan); !os.IsNotExist(err) {
+		t.Fatal("qbsp ran for a map with no point entity")
+	}
+	record := m.leakReturnSettled(id)
+	if record["state"] != "blocked" || record["reason"] != failure.MapNoPointEntity || record["request_id"] != link.RequestID {
+		t.Fatalf("the return record: %v", record)
+	}
+	m.awaitStatus(link.RequestID, "blocked map_no_point_entity", 10*time.Second)
 }

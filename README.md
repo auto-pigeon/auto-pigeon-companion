@@ -1238,8 +1238,9 @@ curl -fsS -H "X-AUCOM-Token: $(cat ~/.config/auto-pigeon-companion/api-token)" \
 
 **A test that could not run.** When the Companion stops a leak test before the
 compiler starts — the map names an external map file (`misc_external_map`),
-the Companion refuses the saved map's text, the map converter is missing, or
-you cancelled the build — there is no result. The editor is told the test
+the Companion refuses the saved map's text, a Quake or Quake II map has no point
+entity, the map converter is missing, or you cancelled the build — there is no
+result. The editor is told the test
 couldn't run and why (for an external map file: *This leak test couldn't run
 because the map references an external map file*), and its wait ends. The
 build page says whether the editor has been told yet, and offers no **Retry**:
@@ -1715,6 +1716,30 @@ texture name holds ':' (entity 0, line 5). Save the map again from the editor, o
 correct it there
 ```
 
+**A Quake or Quake II map needs a point entity before it is compiled.** `qbsp`
+tells the inside of a map from the outside by starting at its point entities (a
+player start, a light, a monster). A map that holds only brushes — worldspawn and
+brush entities — gives it nowhere to start, so the Companion does not run the
+compiler and says what to add. This applies to every Quake and Quake II build and
+leak test, from Auto-Pigeon or from a file on your disk; Quake III builds are not
+checked.
+
+```bash
+companion build run --pipeline auto-pigeon.q1.fast-preview --input source_map=brushes-only.map
+```
+
+```text
+Error: Compiling: the input "source_map": this map has no point entity, so qbsp
+has nothing to tell the inside of the map from the outside: nothing was compiled.
+Add an info_player_start inside the map, away from the world origin (0 0 0), close
+any holes, save the map, and build again
+```
+
+Your file is not changed. A map the Companion cannot read well enough to count is
+handed to the compiler as before, and so is every map when there is no map
+converter. To run `qbsp` on brushes alone on purpose (a BSP model, for example),
+run the tool itself with `companion job run`.
+
 **The local page answers only your own account.** The page at
 `http://127.0.0.1:<port>/` carries this run's API token so it can work, and
 loopback is reachable by every account on the computer. The Companion asks the
@@ -1878,7 +1903,7 @@ publishes a result whole:
 
 ```console
 $ auto-pigeon-mapio version
-auto-pigeon-mapio 1.320 (go/mapio v0.0.0-20261122063149-b5d7e3b9a799, APMap 1.5, protocol 1.1, Apache-2.0 AND MIT)
+auto-pigeon-mapio 1.320 (go/mapio v0.0.0-20261122063149-b5d7e3b9a799, APMap 1.5, protocol 1.2, Apache-2.0 AND MIT)
 $ auto-pigeon-mapio convert --apmap-to-q3map --input room.apmap --output out --json
 {
   "direction": "apmap-to-q3map",
@@ -1906,6 +1931,8 @@ $ auto-pigeon-mapio canonical-map --input e1m1.map --output checked.map --json  
     "C:\\quake\\id1\\gfx.wad"
   ]
 }
+$ auto-pigeon-mapio map-facts --input e1m1.map --json   # what a Quake or Quake II build asks before it compiles; writes nothing
+{"input":"e1m1.map","point_entities":12}
 ```
 
 `canonical-map` is the check every map that came from Auto-Pigeon goes through before the Companion

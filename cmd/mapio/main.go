@@ -11,6 +11,7 @@
 //	auto-pigeon-mapio protocol --json
 //	auto-pigeon-mapio convert --<direction> --input <file> --output <dir> [--json]
 //	auto-pigeon-mapio canonical-map --input <file.map> --output <new file> [--json]
+//	auto-pigeon-mapio map-facts --input <file.map> [--json]
 //
 // Exit 0 is a conversion that published its whole result, 1 a conversion that did not, and 2 an
 // invocation that was wrong. commit.go says exactly what each of those leaves in the output directory. A
@@ -42,8 +43,8 @@ const Program = "auto-pigeon-mapio"
 
 // Protocol is the invocation contract: the commands, their flags, the JSON documents and the exit
 // codes below. A later minor only adds; a later major is a different contract. 1.1 added
-// `canonical-map` and the `compile_boundary` capability (NEW_434).
-const Protocol = "1.1"
+// `canonical-map` and the `compile_boundary` capability (NEW_434); 1.2 added `map-facts` (NEW_1027).
+const Protocol = "1.2"
 
 // SchemaVersion names the shape of the protocol document itself.
 const SchemaVersion = "auto-pigeon-mapio-protocol/1.0"
@@ -98,6 +99,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return runConvert(ctx, args[1:], stdout, stderr)
 	case "canonical-map":
 		return runCanonicalMap(args[1:], stdout, stderr)
+	case "map-facts":
+		return runMapFacts(args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		usage(stdout)
 		return exitOK
@@ -113,6 +116,7 @@ func usage(out io.Writer) {
 	fmt.Fprintln(out, "  "+Program+" protocol --json")
 	fmt.Fprintln(out, "  "+Program+" convert --<direction> --input <file> --output <dir> [--json]")
 	fmt.Fprintln(out, "  "+Program+" canonical-map --input <file.map> --output <new file> [--json]")
+	fmt.Fprintln(out, "  "+Program+" map-facts --input <file.map> [--json]")
 	fmt.Fprintln(out, "directions:")
 	for _, direction := range mapio.Directions() {
 		fmt.Fprintf(out, "  --%-16s %s\n", direction.Name, direction.Summary)

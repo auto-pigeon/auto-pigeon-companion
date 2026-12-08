@@ -677,27 +677,9 @@ func runCanonicalMap(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "usage: "+Program+" canonical-map --input <file.map> --output <new file> [--json]")
 		return exitUsage
 	}
-	// The input is read, never followed: a link is not the file the Companion
-	// downloaded.
-	info, err := os.Lstat(*input)
-	if err != nil {
-		return terminal(stderr, "io_error", "the map could not be read", err.Error())
-	}
-	if !info.Mode().IsRegular() {
-		return terminal(stderr, "io_error", "the map could not be read", *input+" is not a regular file")
-	}
-	file, err := os.Open(*input)
-	if err != nil {
-		return terminal(stderr, "io_error", "the map could not be read", err.Error())
-	}
-	text, err := io.ReadAll(io.LimitReader(file, maxCanonicalMap+1))
-	file.Close()
-	if err != nil {
-		return terminal(stderr, "io_error", "the map could not be read", err.Error())
-	}
-	if len(text) > maxCanonicalMap {
-		return terminal(stderr, "input_too_large", "the map was refused",
-			fmt.Sprintf("the map is more than the %d bytes this check reads", maxCanonicalMap))
+	text, code := readMapInput(stderr, *input)
+	if text == nil {
+		return code
 	}
 	out, reduced, err := canonicalMapText(text)
 	if err != nil {
@@ -734,4 +716,35 @@ func runCanonicalMap(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintln(stdout, *output)
 	return exitOK
+}
+
+// readMapInput reads the map a command was given, within the bound. A nil text
+// means it was not read: the terminal record is written and code is the exit.
+func readMapInput(stderr io.Writer, input string) (text []byte, code int) {
+	// The input is read, never followed: a link is not the file the Companion
+	// downloaded.
+	info, err := os.Lstat(input)
+	if err != nil {
+		return nil, terminal(stderr, "io_error", "the map could not be read", err.Error())
+	}
+	if !info.Mode().IsRegular() {
+		return nil, terminal(stderr, "io_error", "the map could not be read", input+" is not a regular file")
+	}
+	file, err := os.Open(input)
+	if err != nil {
+		return nil, terminal(stderr, "io_error", "the map could not be read", err.Error())
+	}
+	text, err = io.ReadAll(io.LimitReader(file, maxCanonicalMap+1))
+	file.Close()
+	if err != nil {
+		return nil, terminal(stderr, "io_error", "the map could not be read", err.Error())
+	}
+	if len(text) > maxCanonicalMap {
+		return nil, terminal(stderr, "input_too_large", "the map was refused",
+			fmt.Sprintf("the map is more than the %d bytes this check reads", maxCanonicalMap))
+	}
+	if text == nil {
+		text = []byte{}
+	}
+	return text, exitOK
 }

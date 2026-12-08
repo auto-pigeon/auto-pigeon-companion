@@ -234,3 +234,28 @@ func TestAQuake2StageTokenRepeatingAManagedSwitchIsRefusedWhereItIsSaved(t *test
 		t.Fatalf("the build with -nopercent on vis failed:\n%s", out)
 	}
 }
+
+// NEW_1027 (auto-pigeon-editor #34), through `companion build run` with the
+// converter built from this commit, as a release wires it: the fixture room
+// without its player start — a brush entity left, no point entity — is refused
+// before qbsp has a job, and says what to add. The room as it is builds.
+func TestBuildRunRefusesAMapWithNoPointEntityBeforeTheCompiler(t *testing.T) {
+	useRealConverter(t)
+	env := q2SetupEnv(t, gameDataRoot(t))
+	noPoint := strings.Replace(syntheticQ2Map,
+		"{\n\"classname\" \"info_player_start\"\n\"origin\" \"128 128 32\"\n}\n", "", 1)
+	if noPoint == syntheticQ2Map {
+		t.Fatal("the fixture map has no player start to remove")
+	}
+	manifest, code, out := q2RunBuild(t, env, builtin.Q2Normal, noPoint)
+	if code == 0 || manifest.State != "failed" || !strings.Contains(manifest.Error, "no point entity") ||
+		!strings.Contains(manifest.Error, "info_player_start") {
+		t.Fatalf("exit %d, not refused by name:\n%s", code, out)
+	}
+	if state, _, _, skipped, jobID := q2Step(manifest, "compile"); state != "" || !skipped || jobID != "" {
+		t.Fatalf("qbsp was started: state %q, job %q", state, jobID)
+	}
+	if control, code, out := q2RunBuild(t, env, builtin.Q2Normal, syntheticQ2Map); code != 0 || control.State != "succeeded" {
+		t.Fatalf("the room with its player start did not build (exit %d):\n%s", code, out)
+	}
+}
