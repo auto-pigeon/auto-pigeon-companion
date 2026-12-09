@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/auto-pigeon/auto-pigeon-companion/internal/aub"
 	"github.com/auto-pigeon/auto-pigeon-companion/internal/build"
@@ -68,6 +69,24 @@ func (m *machine) buildTextureDirs() []string {
 		}
 	}
 	return out
+}
+
+// awaitNoBuildTextureDirs is buildTextureDirs once the run's own copy has had
+// the time to go. The page reads a build as over when its manifest says so, and
+// the copy is removed when the build's goroutine exits, a few statements and the
+// leak delivery later, so reading the folder the instant the state turns terminal
+// is a race: 6 of 60 runs of this test failed on it (NEW_1070). It waits for the
+// condition the test asserts, that the copy goes with the run, and gives up
+// after ten seconds, so a copy that is really left behind still fails it.
+func (m *machine) awaitNoBuildTextureDirs() []string {
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		left := m.buildTextureDirs()
+		if len(left) == 0 || time.Now().After(deadline) {
+			return left
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
 }
 
 // notCarriedBundle is an export of WADs in order, carrying those in carried
@@ -143,7 +162,7 @@ func TestABuildOfASavedRevisionCompilesWithItsVerifiedTextures(t *testing.T) {
 		if !strings.Contains(args, "-wadpath "+filepath.Join(m.builds, buildTexturesPrefix)) {
 			t.Errorf("the compiler did not read a copy this build owns: %s", args)
 		}
-		if left := m.buildTextureDirs(); len(left) != 0 {
+		if left := m.awaitNoBuildTextureDirs(); len(left) != 0 {
 			t.Errorf("the build's texture copy was left behind: %v", left)
 		}
 
