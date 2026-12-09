@@ -362,7 +362,7 @@ var rows = []Row{
 				"qbsp run on a Windows host, the compiler audit and the release verdict belong to the independent NEW_445 check " +
 				"and to HITL.",
 			Owner:  "NEW_434 and NEW_440 implementation, pending NEW_445 independent check and HITL acceptance",
-			Review: "2026-12-09",
+			Review: "2027-01-08",
 		},
 	},
 	{
