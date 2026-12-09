@@ -153,6 +153,12 @@ a convenience.
   the export digests, plus the export's `LICENSES.md` as
   `docs/<map>/aub-licenses.md`. A compile that misses a carried texture fails.
   The Build page builds a local file and is unchanged.
+- **Which copy of a texture name wins is NOT decided (auto-pigeon-editor #45).** Yamagi reads each
+  directory's PAKs before its loose files, mod before base; qbsp reads every loose file before any PAK, and no
+  `-filepriority` reproduces the engine. Measured again on 1.4556, 1.4578, 1.4582 and 1.4587 (identical;
+  NEW_1070): the profile's default argv is right for the usual mod-loose-over-base-PAK case, `archive` is wrong
+  there. `TestTheQuake2CompilePassesFilepriorityOnlyWhenAStageSetsIt` pins the argv; changing it, or making
+  `q2pack` refuse a differing name, waits for HITL's choice among the options in the issue.
 - **The folders a build read come from the build**: request roots first, then
   the compiling tool's `ToolRecord.roots` (the binding's). A build from the
   Build page names none in its request (found live).
