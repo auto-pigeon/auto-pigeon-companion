@@ -231,3 +231,68 @@ func TestTheForkLightPassesLmextentsOnlyWhenAStageSetsIt(t *testing.T) {
 		t.Error("the upstream alpha7 document accepted lmextents, which its light does not know")
 	}
 }
+
+// `NEW_1070` (auto-pigeon-editor #45): what the Quake II compile action asks of
+// qbsp about which copy of a texture wins, pinned as it is while the choice
+// between the three proposals is open. qbsp's default searches loose files
+// before archives across every root; Yamagi searches each directory's
+// archives first, mod before base. No `-filepriority` value reproduces the
+// engine (NEW_1041, measured), so nothing here claims the compiler and the
+// engine agree: this test says only what the profile sends.
+//
+// A change to this argv is the decision's implementation, and belongs with the
+// approved rule and its packaging test, not with a quiet edit.
+func TestTheQuake2CompilePassesFilepriorityOnlyWhenAStageSetsIt(t *testing.T) {
+	_, baseq2 := q2BaseFolder(t)
+	entry, err := Find(EricwAutoPigeonQ2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	linux := profile.Platform{OS: "linux", Arch: "amd64"}
+	mod := filepath.Join(t.TempDir(), "mymod")
+	if err := os.MkdirAll(mod, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	request := func(options map[string]string) profile.Request {
+		r := q2Request(t, baseq2, linux, "compile")
+		r.Roots[profile.RootContent] = mod // a mod folder apart from the base game's
+		r.Options = options
+		return r
+	}
+
+	unset, err := profile.Resolve(entry.Profile, "compile", request(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(unset.Command.Args, "-filepriority") {
+		t.Errorf("compile without the option: argv = %q, want no -filepriority (qbsp's own default order)", unset.Command.Args)
+	}
+	// The two folders qbsp searches are the base game and the mod, in that
+	// roles' own words, and they are different folders when the mod is.
+	for flag, want := range map[string]string{"-basedir": baseq2, "-gamedir": mod} {
+		at := slices.Index(unset.Command.Args, flag)
+		if at < 0 || at+1 >= len(unset.Command.Args) || unset.Command.Args[at+1] != filepath.Clean(want) {
+			t.Errorf("argv = %q, want %s followed by %q", unset.Command.Args, flag, want)
+		}
+	}
+
+	for _, value := range []string{"loose", "archive"} {
+		set, err := profile.Resolve(entry.Profile, "compile", request(map[string]string{"filepriority": value}))
+		if err != nil {
+			t.Fatalf("filepriority %s: %v", value, err)
+		}
+		args := set.Command.Args
+		at := slices.Index(args, "-filepriority")
+		if at < 0 || at+1 >= len(args) || args[at+1] != value {
+			t.Fatalf("filepriority %s: argv = %q, want -filepriority %s", value, args, value)
+		}
+		// Right before the map and the BSP, as the option's place in the action.
+		if at+1 != len(args)-3 {
+			t.Errorf("filepriority %s: argv = %q, want the pair just before the map and the BSP", value, args)
+		}
+	}
+
+	if _, err := profile.Resolve(entry.Profile, "compile", request(map[string]string{"filepriority": "pak-first"})); err == nil {
+		t.Error("a search order the option does not list was handed to qbsp")
+	}
+}
