@@ -228,6 +228,21 @@ What the authorization does not cover, and what every push still owes:
 
 The first push under it: `56684ce3` (`NEW_329D`), build run `39623990464`, release run `39623990547`, tag `v1.286`.
 
+## Proving a candidate end to end before it is published (`NEW_1124`)
+
+Build the candidate on the test host and drive it by CLI and the page's HTTP API, each run with its own `HOME` and
+`XDG_*`, with the previous release as the red control. Four things a plain run gets wrong:
+
+- **A development build has no converter**, so the no-point-entity guard does not run and such a map compiles. Point
+  `AUCOM_MAPIO_BINARY` at the converter of a released bundle.
+- **Quake II and III pipelines read "needs setup" until each profile's game folders are recorded** once
+  (`companion acquire roots <profile> --root game_root=…`).
+- **A leak verdict exists only for a map saved on the server.** For a local build, run the same classification the
+  server runs (`internal/web/leaktest.go`, `buildLeakResult`) on that build's own log, BSP and point file, from a
+  throwaway copy of the source revision that ran it.
+- **The release check is hourly.** An older install seeded by a fixture build (`-tags aucom_fixture_releases`) offers
+  no update to the next binary until the recorded check ages.
+
 ## Contributor commands (moved from README.md, 2026-10-17)
 
 `README.md` is user-facing only; these are for whoever changes or releases this repository.
