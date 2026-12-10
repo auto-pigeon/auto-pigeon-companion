@@ -3,9 +3,9 @@
   "kind": "tool",
   "id": "auto-pigeon.ericw-tools.auto-pigeon-build.q1",
   "version": "1.0.0",
-  "name": "EricW tools, Auto-Pigeon build 1.4556 (Quake 1)",
+  "name": "EricW tools, Auto-Pigeon build 1.4599 (Quake 1)",
   "summary": "Auto-Pigeon's own build of the ericw-tools compilers for Quake 1, downloaded from its GitHub releases.",
-  "description": "This profile describes the Auto-Pigeon fork of ericw-tools — the qbsp, vis and light map compilers by Eric Wasylishen and contributors — as published on the fork's GitHub releases page. It is not an upstream release, and upstream has not reviewed or accepted the fork's change.\n\nRelease 1.4556 is upstream `main` at 2.0.0-alpha11 plus 70 commits. It keeps release 1.4518's changes to qbsp, which split thin brush fragments with `PLANESIDE_EPSILON` and cut a whole brush thinner than 0.02 units out of the slab it lies in, and release 1.4524's: entity key lines kept in order, `light -lmextents float32` and two portal-split repairs (see the release notes). Release 1.4533 added four more to qbsp: faces of tiny portals, of sliver leaves and of thin dead-end leaves are drawn where earlier releases left them out, and the clip hulls of a large hollow pipe build in minutes where they ran out of time or memory, with equal collision. Release 1.4535 added one parser fix: map text is read only to its end. Every earlier release reads past the end of a map file whose last token, quote or comment is left open (measured with AddressSanitizer; a release build usually shows nothing). Release 1.4556 repairs four false leaks qbsp reported through solid in sealed maps (a portal folded past a long needle, a film split out of a sliver, one face written as several near-coincident planes, a brush on a split plane's last bit), and its vis reads a portal of up to 326 points, where stock vis stops at 64. Every program prints `ericw-tools 2.0.0-alpha11-70-ge923cca3+auto-pigeon.1.4556`, and the check on this profile shows that line, so you can see which release you pointed it at. A newer release from the same page works with this profile; the check says which one it is.\n\nReleases 1.4502 and 1.4505 carried only the first of those changes and are not to be built with: measured, they put solid in a map's air beside geometry that is not in one plane — a pipe that leaves its plane, a bent duct — and leave the faces behind it undrawn, with no leak and exit status 0. Releases 1.4510 and 1.4513 have all of release 1.4518's changes but the last, and measured: with them a free fin thinner than 0.02 units can fill half of its room with solid, with no leak and exit status 0, and a plate that thin which alone closes a hole is reported as a leak. This profile names every release before 1.4535 — 1.4502 to 1.4534 — and says so beside a program that is one of them instead of building with it. Use 1.4535 or newer; this profile is written for 1.4556.\n\nKnown limits, measured on 1.4518 and held by the fork's own tests on every release since, 1.4556 included: a whole brush thinner than 0.001 units is dropped — no material, and no solid in the map's air; a room only such a brush seals is reported as a leak. From 0.00101 units up the measured cases are exact, with and without `-forcegoodtree`. Where two slabs thinner than 0.2 units cross, the hairline column they share is solid where the map has air, with nothing drawn. A brush of zero thickness crashes qbsp, as upstream's does. A face strip narrower than 0.1 units under a tiny portal is not drawn.\n\nThe archive unpacks to one folder holding `bin/`, `licenses/`, `README.md`, `build-info.json` and `MANIFEST.json`. The programs are in `bin/`, beside the Embree and oneTBB libraries they load, so choose the unpacked folder itself — the one that contains `bin/` — not `bin/`. Each release also publishes `SHA256SUMS` and a `release-manifest.json`; check the archive against them before unpacking. The Companion downloads nothing: you fetch the archive, and this profile runs what you unpacked.\n\nThe actions, options and file names are the built-in Quake 1 profile's own, measured on upstream 2.0.0-alpha11, which this build is based on. On 2026-10-12 releases 1.4513 and 1.4518 were each bound through this profile on Linux, and its compile, full VIS and LIGHT actions built controls with them.",
+  "description": "This profile describes the Auto-Pigeon fork of ericw-tools — the qbsp, vis and light map compilers by Eric Wasylishen and contributors — as published on the fork's GitHub releases page. It is not an upstream release, and upstream has not reviewed or accepted the fork's change.\n\nRelease 1.4599 is upstream `main` at 2.0.0-alpha11 plus 113 commits. It keeps release 1.4518's changes to qbsp, which split thin brush fragments with `PLANESIDE_EPSILON` and cut a whole brush thinner than 0.02 units out of the slab it lies in, and release 1.4524's: entity key lines kept in order, `light -lmextents float32` and two portal-split repairs. Release 1.4533 added four more to qbsp: faces of tiny portals, of sliver leaves and of thin dead-end leaves are drawn where earlier releases left them out, and a large hollow pipe's clip hulls build in minutes, not out of memory, with equal collision. Release 1.4535 added one parser fix: map text is read only to its end. Every earlier release reads past the end of a map file whose last token, quote or comment is left open. Release 1.4556 repairs four false leaks qbsp reported through solid in sealed maps and its vis reads a portal of up to 326 points, where stock vis stops at 64. Releases after it, up to 1.4599, keep a thin leaf the air reaches only through a tiny portal, write one BSP for one detail-fence map, refuse a brush with no volume by name, and draw a pipe-bend face that releases 1.4552 to 1.4587 left out. Every program prints `ericw-tools 2.0.0-alpha11-113-gf5c28538+auto-pigeon.1.4599`, and the check on this profile shows that line, so you can see which release you pointed it at. A newer release from the same page works with this profile; the check says which one it is.\n\nReleases 1.4502 and 1.4505 carried only the first of those changes and are not to be built with: measured, they put solid in a map's air beside geometry that is not in one plane — a pipe that leaves its plane, a bent duct — and leave the faces behind it undrawn, with no leak and exit status 0. Releases 1.4510 and 1.4513 have all of release 1.4518's changes but the last, and measured: with them a free fin thinner than 0.02 units can fill half of its room with solid, with no leak and exit status 0, and a plate that thin which alone closes a hole is reported as a leak. This profile names every release before 1.4535 — 1.4502 to 1.4534 — and says so beside a program that is one of them instead of building with it. Use 1.4535 or newer; this profile is written for 1.4599.\n\nKnown limits, measured on 1.4518 and held by the fork's own tests on every release since: a whole brush thinner than 0.001 units is dropped — no material, and no solid in the map's air; a room only such a brush seals is reported as a leak. From 0.00101 units up the measured cases are exact, with and without `-forcegoodtree`. Where two slabs thinner than 0.2 units cross, the hairline column they share is solid where the map has air, with nothing drawn. A brush of zero thickness is refused by name and left out. A face strip narrower than 0.1 units under a tiny portal is not drawn.\n\nThe archive unpacks to one folder holding `bin/`, `licenses/`, `README.md`, `build-info.json` and `MANIFEST.json`. The programs are in `bin/`, beside the Embree and oneTBB libraries they load, so choose the unpacked folder itself — the one that contains `bin/` — not `bin/`. Each release also publishes `SHA256SUMS` and a `release-manifest.json`; check the archive against them before unpacking. The Companion downloads nothing: you fetch the archive, and this profile runs what you unpacked.\n\nThe actions, options and file names are the built-in Quake 1 profile's own, measured on upstream 2.0.0-alpha11, which this build is based on. On 2026-10-12 releases 1.4513 and 1.4518 were each bound through this profile on Linux, and its compile, full VIS and LIGHT actions built controls with them.",
   "publisher": {
     "name": "Auto-Pigeon",
     "url": "https://github.com/auto-pigeon/auto-pigeon-companion"
@@ -13,13 +13,13 @@
   "source": {
     "homepage": "https://github.com/auto-pigeon/ericw-tools/releases",
     "repository": "https://github.com/auto-pigeon/ericw-tools",
-    "release_notes": "https://github.com/auto-pigeon/ericw-tools/releases/tag/auto-pigeon-ericw-v1.4556"
+    "release_notes": "https://github.com/auto-pigeon/ericw-tools/releases/tag/auto-pigeon-ericw-v1.4599"
   },
   "license": {
     "spdx": "GPL-3.0-or-later",
     "name": "GNU General Public License v3.0 or later",
     "url": "https://www.gnu.org/licenses/gpl-3.0.html",
-    "corresponding_source": "https://github.com/auto-pigeon/ericw-tools/tree/auto-pigeon-ericw-v1.4556",
+    "corresponding_source": "https://github.com/auto-pigeon/ericw-tools/tree/auto-pigeon-ericw-v1.4599",
     "notice": "The Auto-Pigeon build of ericw-tools is a fork of somebody else's program, under that program's own licence, and describing it here changes nothing about that. ericw-tools' own source terms are GPL-2.0-or-later; this build ships Embree and oneTBB beside the programs, and builds using Embree are conveyed under GPL-3.0-or-later for compatibility with the Apache licence. The archive's `licenses/` folder carries the GPL texts and the notices of every library in `bin/`. The corresponding source for exactly this release is the fork's tag named above, and each release also publishes a source archive. Auto-Pigeon Companion is MIT and separate: it runs these programs as separate processes and does not contain, link or relicense them."
   },
   "compatibility": {
@@ -31,7 +31,7 @@
     "slug": "quake1",
     "engine_family": "quake1"
   },
-  "tool_version": "2.0.0-alpha11-70-ge923cca3+auto-pigeon.1.4556",
+  "tool_version": "2.0.0-alpha11-113-gf5c28538+auto-pigeon.1.4599",
   "platforms": [
     {
       "platform": {
@@ -39,7 +39,7 @@
         "arch": "amd64"
       },
       "status": "supported",
-      "note": "release 1.4556 passed CI smoke checks and its full suite here; on 2026-11-09 its check through this profile on Linux: compatible (the 2026-10-12 builds here were 1.4513 and 1.4518). Needs glibc 2.34+"
+      "note": "release 1.4599 passed CI smoke checks; on 2026-12-10 a fresh managed install of it compiled a Quake 1 map through this profile on Linux. Needs glibc 2.34+"
     },
     {
       "platform": {
@@ -47,7 +47,7 @@
         "arch": "amd64"
       },
       "status": "unverified",
-      "note": "release 1.4556 passed the fork's native build and smoke checks on Windows; nobody here has run it through this profile"
+      "note": "release 1.4599 passed the fork's native build and smoke checks on Windows; nobody here has run it through this profile"
     },
     {
       "platform": {
@@ -55,7 +55,7 @@
         "arch": "amd64"
       },
       "status": "unverified",
-      "note": "release 1.4556 passed the fork's native build and smoke checks on an Intel Mac; not run through this profile; unsigned, so recent macOS refuses it until you allow it"
+      "note": "release 1.4599 publishes no macOS build; the Companion's install takes 1.4598 here (the same compiler sources; it passed the fork's smoke checks on an Intel Mac); not run through this profile; unsigned, so recent macOS refuses it until you allow it"
     },
     {
       "platform": {
@@ -63,7 +63,7 @@
         "arch": "arm64"
       },
       "status": "unverified",
-      "note": "release 1.4556 passed the fork's native build and smoke checks on Apple silicon; not run through this profile; unsigned, so recent macOS refuses it until you allow it"
+      "note": "release 1.4599 publishes no macOS build; the Companion's install takes 1.4587 here, which passed the fork's smoke checks on Apple silicon and still leaves one face of a tight pipe bend undrawn; not run through this profile; unsigned, so recent macOS refuses it until you allow it"
     },
     {
       "platform": {
@@ -87,7 +87,7 @@
       "mode": "user_path",
       "title": "Use the release you downloaded",
       "hint": "choose the unpacked auto-pigeon-ericw-tools folder — the one that contains bin/, not bin/ itself",
-      "note": "Download the archive for your platform from https://github.com/auto-pigeon/ericw-tools/releases/tag/auto-pigeon-ericw-v1.4556, check it against the SHA256SUMS published beside it, and unpack it into a folder of its own. Release 1.4556, SHA-256 of each archive: auto-pigeon-ericw-tools-1.4556-linux-amd64.zip bd8f3952cfa4993f31ac16f7bd1cfb41ca54bd586402e95a0fd8843a17925017; auto-pigeon-ericw-tools-1.4556-windows-amd64.zip 413be2b24634211bcff9122db5c75b80aac7ac25eaed07602d69a0f00d027f93; auto-pigeon-ericw-tools-1.4556-macos-amd64.zip cef9ef7c1414e1c7a7f35197da948260ac7ffb8439d5c8891733443856a8d8e1; auto-pigeon-ericw-tools-1.4556-macos-arm64.zip b9f03803dd46a887d28209313618fc3529cc7a2aa8e221321921b0e1c1647059. A SHA-256 shows the download is intact; these builds are not signed. You are the authority for what you pointed at: the check says which release it is."
+      "note": "Download the archive for your platform from https://github.com/auto-pigeon/ericw-tools/releases/tag/auto-pigeon-ericw-v1.4599, check it against the SHA256SUMS published beside it, and unpack it into a folder of its own. Release 1.4599, SHA-256 of each archive: auto-pigeon-ericw-tools-1.4599-linux-amd64.zip 162f3e7d3904323d2fceaf71eed2e029d91be0f96365ad378446ad638b13ce85; auto-pigeon-ericw-tools-1.4599-windows-amd64.zip a48a558b9709dfdd76d4c7fa43df11b4045014c3374ac9173558410e08ae9fec. It publishes no macOS archive: on a Mac use the Companion's install, which takes the newest release that has one, or take such a release from the same page. A SHA-256 shows the download is intact; these builds are not signed. You are the authority for what you pointed at: the check says which release it is."
     },
     {
       "mode": "system_path",
