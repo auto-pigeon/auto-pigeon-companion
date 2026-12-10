@@ -77,6 +77,7 @@ func TestTheForkReleaseIsReadAsTheMeasuredBuild(t *testing.T) {
 	for _, release := range []struct{ logs, lin, banner string }{
 		{"logs-ap.3026", "lin-ap.3026", Q3Map2ForkVersion3026},
 		{"logs-ap.3030", "lin-ap.3030", Q3Map2ForkVersion},
+		{"logs-ap.3052", "lin-ap.3052", Q3Map2ForkVersion3052},
 	} {
 		checkQ3Map2Controls(t, release.logs, release.lin)
 		for _, name := range []string{"b_gap", "c_outside_entity", "e_detail_cover", "e_patch_cover", "x_nonsolid_wall"} {
@@ -101,7 +102,8 @@ func TestTheForkReleaseIsReadAsTheMeasuredBuild(t *testing.T) {
 	}
 	q3, _ := ForProfile("quake3")
 	if !q3.Qualified(Q3Map2ForkVersion) || !q3.Qualified(Q3Map2ForkVersion3026) || !q3.Qualified(Q3Map2MeasuredVersion) ||
-		q3.Qualified("2.5.17n-ap.3020+gcf682e5b.upstream.82161339") || q3.Qualified("2.5.17n-ap.3026") || q3.Qualified("2.5.17n-ap.3030") {
+		q3.Qualified("2.5.17n-ap.3020+gcf682e5b.upstream.82161339") || q3.Qualified("2.5.17n-ap.3026") || q3.Qualified("2.5.17n-ap.3030") ||
+		!q3.Qualified(Q3Map2ForkVersion3052) || q3.Qualified("2.5.17n-ap.3052") {
 		t.Fatalf("qualified versions: %v", q3.QualifiedVersions)
 	}
 }

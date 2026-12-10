@@ -158,6 +158,35 @@ func TestTheRelease1560QbspIsReadAsTheMeasuredRelease(t *testing.T) {
 	}
 }
 
+// `NEW_1124`: the three releases a fresh managed install takes — 1.4599 (Linux,
+// Windows), 1.4598 (Intel Mac), 1.4587 (Apple silicon) — run on every control
+// the same day as 1.4560, are read row for row as it is, with its point files.
+// Their bare versions and a later release nobody ran stay unqualified.
+func TestTheReleasesAFreshInstallTakesAreReadAsTheMeasuredRelease(t *testing.T) {
+	q2, _ := ForProfile(ProfileQuake2)
+	for _, release := range []struct{ short, banner string }{
+		{"1.4587", EricwQ2Release1587Version},
+		{"1.4598", EricwQ2Release1598Version},
+		{"1.4599", EricwQ2Release1599Version},
+	} {
+		t.Run(release.short, func(t *testing.T) {
+			checkEricwQ2Controls(t, "logs-"+release.short, "pts-"+release.short, release.banner)
+			bare, _, _ := strings.Cut(release.banner, "+")
+			if !q2.Qualified(release.banner) || q2.Qualified(bare) || EricwQ2ReleaseOf(release.banner) != release.short {
+				t.Fatalf("qualified versions: %v", q2.QualifiedVersions)
+			}
+			for _, name := range []string{"b_gap", "b_gap.quiet", "b_gap.verbose", "c_outside_light", "f_clip_cover", "f_detail_cover", "f_window_cover", "g_degenerate_plane", "i_stale_pts"} {
+				if readQ2(t, "pts-"+release.short, name+".pts") != readQ2(t, "pts-1.4560", name+".pts") {
+					t.Errorf("%s: release %s's point file is not 1.4560's", name, release.short)
+				}
+			}
+		})
+	}
+	if q2.Qualified("2.0.0-alpha11-114-g0000000+auto-pigeon.1.4600") {
+		t.Fatalf("a release nobody ran is qualified: %v", q2.QualifiedVersions)
+	}
+}
+
 // `Q2_005B`: the candidate 1.4522's own runs of the same controls are read as
 // 1.4518's are, row for row — the evidence for qualifying its exact banner.
 func TestTheCandidateQbspIsReadAsTheMeasuredRelease(t *testing.T) {

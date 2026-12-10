@@ -27,6 +27,15 @@ const Q3Map2ForkVersion3026 = "2.5.17n-ap.3026+g7e109335.upstream.82161339"
 // and its build date. Only this exact banner is added.
 const Q3Map2ForkVersion = "2.5.17n-ap.3030+gca2e281d.upstream.82161339"
 
+// Q3Map2ForkVersion3052 is the fork's release 2.5.17n-ap.3052 (commit 165a6594),
+// the one a fresh managed install takes since 2026-12-10 (`NEW_1124`, #57). Its
+// published linux-amd64 archive, run on the same controls the same day as 3030
+// (`testdata/q3/logs-ap.3052`, `lin-ap.3052`), exits and leaves exactly what
+// 3030 did, every line file byte-identical; the verbose logs add two zero
+// counts of its leaf repairs and the sealed BSPs differ in bytes. The built-in
+// profile still names 3030: qualifying the reading adopts nothing.
+const Q3Map2ForkVersion3052 = "2.5.17n-ap.3052+g165a6594.upstream.82161339"
+
 // Q3Map2MeasuredVersions are the Q3Map2 builds the reading below was measured on.
 var Q3Map2MeasuredVersions = []string{Q3Map2MeasuredVersion, Q3Map2ForkVersion3026, Q3Map2ForkVersion}
 

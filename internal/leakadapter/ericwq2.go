@@ -78,6 +78,20 @@ const EricwQ2Release1559Version = "2.0.0-alpha11-73-g466c09d1+auto-pigeon.1.4559
 // timings.
 const EricwQ2Release1560Version = "2.0.0-alpha11-74-gc8a1cfaf+auto-pigeon.1.4560"
 
+// EricwQ2Release1587Version, 1598 and 1599 are the three releases one Companion
+// installs afresh since 2026-12-09, one per platform's newest published build
+// (`NEW_1124`, #57): 1.4599 on Linux and Windows, 1.4598 on an Intel Mac,
+// 1.4587 on Apple silicon. Each ran every control from its published
+// linux-amd64 archive the same day as 1.4560 (`testdata/q2/logs-<release>`,
+// `pts-<release>`): every exit, file left and point file is 1.4560's, every BSP
+// and portal file byte for byte, the logs equal but for the banner, the timings
+// and the progress ticks.
+const (
+	EricwQ2Release1587Version = "2.0.0-alpha11-101-gd3954991+auto-pigeon.1.4587"
+	EricwQ2Release1598Version = "2.0.0-alpha11-112-ga93c2553+auto-pigeon.1.4598"
+	EricwQ2Release1599Version = "2.0.0-alpha11-113-gf5c28538+auto-pigeon.1.4599"
+)
+
 // EricwQ2MeasuredVersions are the qbsp builds the reading below was measured on.
 // A release is added here only with its own runs of every control under
 // testdata/q2 (the steps: `aucom.leak-adapters`, "Qualifying the next managed
