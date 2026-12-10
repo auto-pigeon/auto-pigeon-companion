@@ -20,6 +20,7 @@ import (
 // differs is undecided (#45).
 func TestWhichCopyOfOneTextureNameAPackageTakes(t *testing.T) {
 	const name = "textures/aut/probe.wal"
+	const anyCopy = -1
 	// Each copy is told apart by its length.
 	copyOf := func(n int) []byte { return bytes.Repeat([]byte{byte(n)}, n) }
 	loose := func(n int) map[string][]byte { return map[string][]byte{name: copyOf(n)} }
@@ -67,10 +68,13 @@ func TestWhichCopyOfOneTextureNameAPackageTakes(t *testing.T) {
 		{name: "another PAK over pak0", base: with(pak0(2), "zz.pak", pak(name, 6)), where: FromBase, copy: 6},
 		// engine a.pak; qbsp b.pak.
 		{name: "a.pak and b.pak", base: map[string][]byte{"a.pak": pak(name, 7), "b.pak": pak(name, 8)}, where: FromBase, copy: 7},
-		// engine takes the first record; qbsp takes the last.
-		{name: "two cases in a PAK, lower first", base: map[string][]byte{"pak0.pak": pak(name, 2, "textures/aut/PROBE.WAL", 9)}, where: FromBase, copy: 2},
-		// engine takes the first record; qbsp the exact lower case one.
-		{name: "two cases in a PAK, upper first", base: map[string][]byte{"pak0.pak": pak("textures/aut/PROBE.WAL", 13, name, 2)}, where: FromBase, copy: 13},
+		// Two records of one name, apart from case or not at all. qbsp takes
+		// the exact lower case one, or the last of two identical ones. The
+		// engine searches a sorted directory, so its pick depends on the whole
+		// archive (the first of two in a two-member PAK, the last of two
+		// identical ones among 3002): no copy is pinned, only that the base
+		// game supplies the name and nothing is packaged.
+		{name: "two cases in one PAK", base: map[string][]byte{"pak0.pak": pak(name, 2, "textures/aut/PROBE.WAL", 9)}, where: FromBase, copy: anyCopy},
 		{name: "upper case PAK member", base: map[string][]byte{"pak0.pak": pak("TEXTURES/AUT/PROBE.WAL", 13)}, where: FromBase, copy: 13},
 		// None of the engine, qbsp and the package finds these.
 		{name: "upper case loose file", base: map[string][]byte{"textures/aut/PROBE.WAL": copyOf(14)}, where: Missing, caseSensible: true},
@@ -104,7 +108,7 @@ func TestWhichCopyOfOneTextureNameAPackageTakes(t *testing.T) {
 			}
 			got := Resolve(&Map{References: []Reference{{Kind: KindTexture, Name: "aut/probe", Paths: []string{asks}}}},
 				modIndex, baseIndex).Files[0]
-			if got.Where != row.where || got.Location.Size != int64(row.copy) {
+			if got.Where != row.where || (row.copy != anyCopy && got.Location.Size != int64(row.copy)) {
 				t.Errorf("resolved %s copy %d, want %s copy %d\n%s", got.Where, got.Location.Size, row.where, row.copy,
 					listing(t, root))
 			}

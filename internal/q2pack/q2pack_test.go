@@ -354,7 +354,7 @@ func TestTwoCopiesOfOneTextureNameInAPackage(t *testing.T) {
 	carried := false
 	for _, member := range plan.Members {
 		if member.Path == texture {
-			carried = member.SHA256 == digest && member.Size == size
+			carried = member.SHA256 == "sha256:"+digest && member.Size == size
 		}
 	}
 	if !carried || !slicesContains(plan.Overrides, texture) || len(plan.Problems) != 0 {
