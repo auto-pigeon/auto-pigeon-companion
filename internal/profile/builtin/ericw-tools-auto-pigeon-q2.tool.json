@@ -55,7 +55,7 @@
         "arch": "amd64"
       },
       "status": "unverified",
-      "note": "release 1.4599 publishes no macOS build; the Companion's install takes 1.4598 here (the same compiler sources; it passed the fork's smoke checks on an Intel Mac); not run through this profile; unsigned, so recent macOS refuses it until you allow it"
+      "note": "release 1.4599 has no macOS build; the Companion installs 1.4598 here (same compiler sources, smoke-checked on an Intel Mac). Not run through this profile. Unsigned: allow it in macOS first."
     },
     {
       "platform": {
@@ -63,7 +63,7 @@
         "arch": "arm64"
       },
       "status": "unverified",
-      "note": "release 1.4599 publishes no macOS build; the Companion's install takes 1.4587 here, which passed the fork's smoke checks on Apple silicon and still leaves one face of a tight pipe bend undrawn; not run through this profile; unsigned, so recent macOS refuses it until you allow it"
+      "note": "release 1.4599 has no macOS build; the Companion installs 1.4587 here, which can leave one face of a tight pipe bend undrawn. Not run through this profile. Unsigned: allow it in macOS first."
     },
     {
       "platform": {
