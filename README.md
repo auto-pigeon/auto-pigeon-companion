@@ -346,12 +346,12 @@ terminal, against the running Companion:
 ```console
 $ companion tools status
 Build tools for linux-amd64 (beta channel), in /home/me/.local/share/auto-pigeon-companion/tools
-  EricW tools (Auto-Pigeon build)    ready 1.4556
-      auto-pigeon-ericw-v1.4556, 2.0.0-alpha11-70-ge923cca3+auto-pigeon.1.4556, sha256 bd8f3952…
+  EricW tools (Auto-Pigeon build)    ready 1.4598
+      auto-pigeon-ericw-v1.4598, 2.0.0-alpha11-112-ga93c2553+auto-pigeon.1.4598, sha256 9da177fe…
   q3map2 (Auto-Pigeon build)         ready 2.5.17n-ap.3030
 $ companion tools check
 $ companion tools update                            # the sidebar's Update: everything, to the newest verified release
-EricW tools (Auto-Pigeon build): updating 1.4556 → 1.4560
+EricW tools (Auto-Pigeon build): updating 1.4598 → 1.4599
 q3map2 (Auto-Pigeon build): up to date (2.5.17n-ap.3030)
 Auto-Pigeon Companion: updating 1.404 → 1.405
 Follow it with `companion tools status`.
@@ -480,7 +480,9 @@ Normally there is nothing to do: the Companion installs the Auto-Pigeon build
 published at <https://github.com/auto-pigeon/ericw-tools/releases> (the
 profile's **Homepage** button). It is upstream's 2.0.0-alpha11 plus changes to
 qbsp, vis and light that upstream has not reviewed. The profiles are written for **release
-1.4556**; the profile's description lists what it was measured not to do.
+1.4599**; the profile's description lists what it was measured not to do. A release does not always publish every
+platform, and the Companion installs the newest one that has yours: today 1.4599 on Linux and Windows, 1.4598 on an
+Intel Mac and 1.4587 on Apple silicon (which still leaves one face of a tight pipe bend undrawn).
 Its `vis` reads a portal of up to 326 points, where stock `vis` stops at 64: a
 map whose portal is cut by 64 or more planes through one axis (a long bent
 corridor, a fine arc) gets through VIS only with this build.
@@ -491,7 +493,7 @@ choose the unpacked folder — the one that **contains** `bin/`:
 
 ```console
 $ companion acquire resolve internal/profile/builtin/ericw-tools-auto-pigeon-q1.tool.json \
-    --mode user_path --user-path ~/tools/auto-pigeon-ericw-tools-1.4556-linux-amd64 --bind
+    --mode user_path --user-path ~/tools/auto-pigeon-ericw-tools-1.4599-linux-amd64 --bind
 $ companion toolchain grant auto-pigeon.ericw-tools.auto-pigeon-build.q1      # read it, then approve
 $ companion toolchain check auto-pigeon.ericw-tools.auto-pigeon-build.q1      # asks qbsp, vis and light what they are
 $ companion job run --profile auto-pigeon.ericw-tools.auto-pigeon-build.q1 --action compile \
@@ -518,7 +520,7 @@ installs:
 ```console
 $ companion toolchain check auto-pigeon.ericw-tools.auto-pigeon-build.q1
 qbsp     incompatible       2.0.0-alpha11-48-gb2e8ae28+auto-pigeon.1.4534  /home/me/tools/auto-pigeon-ericw-tools-1.4534-linux-amd64/bin/qbsp
-         The qbsp recorded for EricW tools, Auto-Pigeon build 1.4556 (Quake 1) is not the program this profile
+         The qbsp recorded for EricW tools, Auto-Pigeon build 1.4599 (Quake 1) is not the program this profile
          was written for (it calls itself 2.0.0-alpha11-48-gb2e8ae28+auto-pigeon.1.4534, which this profile names
          as a release not to build with: release 1.4534 lacks release 1.4535's map-text parser fix: it reads past
          the end of a map file whose last token, quoted text or comment is left open; choose the folder of release
@@ -555,7 +557,7 @@ changed since it was last asked, and when you press **Check these programs**.
 ```console
 $ companion toolchain check auto-pigeon.ericw-tools.auto-pigeon-build.q1
 light    incompatible       v0.18.1  /opt/ericw-tools-v0.18.1/bin/light
-         The light recorded for EricW tools, Auto-Pigeon build 1.4556 (Quake 1) is not the program this profile was written for …
+         The light recorded for EricW tools, Auto-Pigeon build 1.4599 (Quake 1) is not the program this profile was written for …
 $ companion toolchain check auto-pigeon.ericw-tools.auto-pigeon-build.q1 --json   # the same answers, with each file's SHA-256
 $ companion build pipelines                                     # every pipeline, whether it is ready, and why not
 ```
@@ -1321,13 +1323,13 @@ companion build show <build-id> --json | jq '.tools[] | {expected: .tool_version
 `companion build show <build-id>` names the compiler a build actually ran on its
 `tool` line: the release the Companion installed, and what that exact file
 called itself when it was checked. The profile follows on its own line, with
-the release it was written for. A managed EricW 1.4560 run under a profile
-written for 1.4556 reads:
+the release it was written for. A managed EricW 1.4598 run under a profile
+written for 1.4599 reads:
 
 ```console
 $ companion build show <build-id>
-  tool      ericw-tools 1.4560 (2.0.0-alpha11-74-gc8a1cfaf+auto-pigeon.1.4560) via managed_official
-  profile   EricW tools, Auto-Pigeon build 1.4556 (Quake II, experimental) 1.0.0, written for 2.0.0-alpha11-70-ge923cca3+auto-pigeon.1.4556
+  tool      ericw-tools 1.4598 (2.0.0-alpha11-112-ga93c2553+auto-pigeon.1.4598) via managed_official
+  profile   EricW tools, Auto-Pigeon build 1.4599 (Quake II, experimental) 1.0.0, written for 2.0.0-alpha11-113-gf5c28538+auto-pigeon.1.4599
 ```
 
 A build recorded before the Companion kept this says `version not recorded for
