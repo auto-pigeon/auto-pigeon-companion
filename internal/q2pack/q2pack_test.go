@@ -332,6 +332,61 @@ func TestAPackageWhoseArchiveChangedIsNotThePackage(t *testing.T) {
 	}
 }
 
+// Stock plus the user's own copy of one name, with different bytes
+// (`NEW_1087`, auto-pigeon-editor #45): the user's loose file is what travels
+// and it is named as an override; with the other copy loose in the BASE folder
+// nothing is carried and nothing is said, although qbsp reads that loose copy
+// and an engine reads the PAK's. Whether that blocks a package is undecided
+// (#45); a decision changes this test.
+func TestTwoCopiesOfOneTextureNameInAPackage(t *testing.T) {
+	const texture = "textures/e1u1/floor1_1.wal"
+	mine := append(q2fixture.WAL("e1u1/floor1_1"), 'm', 'i', 'n', 'e')
+
+	w := newWorld(t)
+	if _, err := q2fixture.Write(w.content, map[string][]byte{texture: mine}); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := Prepare(Request{Manifest: w.manifest, Grants: []Grant{{Basis: BasisOwnWork, Loose: true}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest, size := digestBytes(mine)
+	carried := false
+	for _, member := range plan.Members {
+		if member.Path == texture {
+			carried = member.SHA256 == digest && member.Size == size
+		}
+	}
+	if !carried || !slicesContains(plan.Overrides, texture) || len(plan.Problems) != 0 {
+		t.Errorf("the user's copy over the base game's: carried %v, overrides %v, problems %v", carried, plan.Overrides, plan.Problems)
+	}
+
+	w = newWorld(t)
+	if _, err := q2fixture.Write(w.base, map[string][]byte{texture: mine}); err != nil {
+		t.Fatal(err)
+	}
+	plan, err = Prepare(Request{Manifest: w.manifest, Grants: []Grant{{Basis: BasisOwnWork, Loose: true}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slicesContains(memberPaths(plan), texture) || len(plan.Problems) != 0 || len(plan.NotCarried) != 0 {
+		t.Errorf("two base-game copies (#45, undecided): members %v, problems %v, not carried %v",
+			memberPaths(plan), plan.Problems, plan.NotCarried)
+	}
+}
+
+// A build whose base game folder is gone is refused: what the game supplies
+// could not be told from what is missing.
+func TestAPackageNeedsTheBaseGameFolderTheBuildRead(t *testing.T) {
+	w := newWorld(t)
+	if err := os.RemoveAll(w.base); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Prepare(Request{Manifest: w.manifest}); failure.Of(err) != failure.GameDataMissing {
+		t.Fatalf("a missing base game folder: %v", err)
+	}
+}
+
 func TestOnlyAFinishedQuake2BuildIsPackaged(t *testing.T) {
 	w := newWorld(t)
 	other := *w.manifest
