@@ -209,6 +209,14 @@ func TestAPipelineKeepsTheProgramsItStartedWith(t *testing.T) {
 // restoreManagedBindings binds EricW back to the active installation.
 func (m *toolsMachine) restoreManagedBindings(t *testing.T) {
 	t.Helper()
+	// A build reads as over once its last manifest is written, a moment before
+	// it lets go of the tools gate (answerBuild), and an activation in that
+	// moment is refused and waits.
+	for deadline := time.Now().Add(20 * time.Second); m.server.toolGate.running() > 0; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("a finished build still holds the tools gate")
+		}
+	}
 	record := m.active(managedtools.EricW)
 	if err := m.server.ManagedToolsHost().Activate(mustTool(managedtools.EricW), record); err != nil {
 		t.Fatal(err)
