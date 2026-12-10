@@ -159,6 +159,12 @@ a convenience.
   NEW_1070): the profile's default argv is right for the usual mod-loose-over-base-PAK case, `archive` is wrong
   there. `TestTheQuake2CompilePassesFilepriorityOnlyWhenAStageSetsIt` pins the argv; changing it, or making
   `q2pack` refuse a differing name, waits for HITL's choice among the options in the issue.
+  Measured with the package side too (NEW_1087, 1.4556 and 1.4599): a rule that compares copies cannot only
+  reorder folders. qbsp also takes the other copy where two non-`pak<N>` archives hold the name (engine the
+  first by name, qbsp the last), and for a map that asks another letter case than the file's it finds nothing and
+  compiles with default surface values at exit 0 (the engine finds it). Two records of one name in one PAK are
+  ambiguous for the engine itself. `q2pack` does not open a content folder's PAKs: a texture only there is
+  `missing`, although qbsp used it. `TestWhichCopyOfOneTextureNameAPackageTakes` pins the package side.
 - **The folders a build read come from the build**: request roots first, then
   the compiling tool's `ToolRecord.roots` (the binding's). A build from the
   Build page names none in its request (found live).
