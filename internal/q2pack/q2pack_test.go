@@ -281,6 +281,20 @@ func TestTheWrittenArchiveIsReadBackAndCarriesNoLocalPath(t *testing.T) {
 			}
 		}
 	}
+	// The base game's texture is listed as the player's own to supply, and none
+	// of its bytes travel (auto-pigeon-editor #48).
+	kept, err := LoadRecord(first.Directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := false
+	for _, dependency := range kept.Plan.Dependencies {
+		listed = listed || dependency.Name == "e1u1/floor1_1" && dependency.Disposition == BaseGame && dependency.RequiredAtRuntime
+	}
+	if !listed || bytes.Contains(archive, q2fixture.WAL("e1u1/floor1_1")) {
+		t.Errorf("the base game's texture: listed as base game %v, its bytes in the archive %v",
+			listed, bytes.Contains(archive, q2fixture.WAL("e1u1/floor1_1")))
+	}
 	// The same plan in another store is the same bytes: the order and the
 	// format are internal/pack's, and they depend on nothing local.
 	second, _, err := Store{Dir: t.TempDir()}.Create(plan, Options{Now: fixed, Manifest: w.manifest})
