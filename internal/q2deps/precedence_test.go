@@ -69,8 +69,8 @@ func TestWhichCopyOfOneTextureNameAPackageTakes(t *testing.T) {
 		// engine a.pak; qbsp b.pak.
 		{name: "a.pak and b.pak", base: map[string][]byte{"a.pak": pak(name, 7), "b.pak": pak(name, 8)}, where: FromBase, copy: 7},
 		// Two records of one name, apart from case or not at all. qbsp takes
-		// the exact lower case one, or the last of two identical ones. The
-		// engine searches a sorted directory, so its pick depends on the whole
+		// the last of them in the file (both orders measured). The engine
+		// searches a sorted directory, so its pick depends on the whole
 		// archive (the first of two in a two-member PAK, the last of two
 		// identical ones among 3002): no copy is pinned, only that the base
 		// game supplies the name and nothing is packaged.
