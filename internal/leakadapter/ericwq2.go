@@ -97,7 +97,7 @@ const (
 // testdata/q2 (the steps: `aucom.leak-adapters`, "Qualifying the next managed
 // release"); a banner not listed reads `version_unqualified`, and a sealed map
 // is then no verdict.
-var EricwQ2MeasuredVersions = []string{EricwQ2MeasuredVersion, EricwQ2CandidateVersion, EricwQ2ReleaseVersion, EricwQ2PinnedVersion, EricwQ2Release1535Version, EricwQ2Release1556Version, EricwQ2Release1559Version, EricwQ2Release1560Version}
+var EricwQ2MeasuredVersions = []string{EricwQ2MeasuredVersion, EricwQ2CandidateVersion, EricwQ2ReleaseVersion, EricwQ2PinnedVersion, EricwQ2Release1535Version, EricwQ2Release1556Version, EricwQ2Release1559Version, EricwQ2Release1560Version, EricwQ2Release1587Version, EricwQ2Release1598Version, EricwQ2Release1599Version}
 
 // EricwQ2ReleaseOf is the Auto-Pigeon release a fork banner names
 // ("…+auto-pigeon.1.4559" → "1.4559"), or the banner itself when it names

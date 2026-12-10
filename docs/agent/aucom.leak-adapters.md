@@ -50,8 +50,8 @@ is not one.
 | game | built-in pipeline | compiler | point file | direction | envelope |
 | --- | --- | --- | --- | --- | --- |
 | `quake1` | `auto-pigeon.q1.leak-test` | `ericw-qbsp` (run by the Auto-Pigeon build; EricW 2.0.0-alpha11 and 0.18.1 are also read) | `ericw-pts` | `occupant_to_outside` | `aucom.leak-result/1.0` |
-| `quake2` | `auto-pigeon.q2.leak-test` | `ericw-qbsp-q2` (qbsp `-q2bsp`, Auto-Pigeon build 1.4518; 1.4522; releases 1.4524, 1.4533, 1.4535, 1.4556 and 1.4559) | `ericw-pts` | `occupant_to_outside` | `aucom.leak-result/1.1` |
-| `quake3` | `auto-pigeon.q3.leak-test` | `q3map2` (2.5.17n-git-68ecbed; the Auto-Pigeon fork's releases 2.5.17n-ap.3026 and 2.5.17n-ap.3030) | `q3map2-lin` | `outside_to_occupant` | `aucom.leak-result/1.1` |
+| `quake2` | `auto-pigeon.q2.leak-test` | `ericw-qbsp-q2` (qbsp `-q2bsp`, Auto-Pigeon build 1.4518; 1.4522; releases 1.4524, 1.4533, 1.4535, 1.4556, 1.4559, 1.4560, 1.4587, 1.4598 and 1.4599) | `ericw-pts` | `occupant_to_outside` | `aucom.leak-result/1.1` |
+| `quake3` | `auto-pigeon.q3.leak-test` | `q3map2` (2.5.17n-git-68ecbed; the Auto-Pigeon fork's releases 2.5.17n-ap.3026, 2.5.17n-ap.3030 and 2.5.17n-ap.3052) | `q3map2-lin` | `outside_to_occupant` | `aucom.leak-result/1.1` |
 
 The pipeline column is the built-in one. It is not what runs unless the user chose it — see the
 next section. Since `NEW_380` each row has exactly one, and it names the game's Auto-Pigeon build on its
@@ -222,6 +222,12 @@ install ran 1.4559 under the built-in profile that declares 1.4556, and every re
 page's leak view carries `compiler_release` and `qualified_releases` so its sentence names the release that ran and the
 measured ones, not the 1.4518 baseline.
 
+**A newer release may publish only some platforms, and then a fresh install differs by platform** (`NEW_1124`,
+2026-12-10): one Companion installed EricW 1.4599 on Linux and Windows, 1.4598 on an Intel Mac and 1.4587 on Apple
+silicon, because the newer releases' macOS jobs failed. Qualify every one of them: run the product's own evaluator for
+each target (a throwaway test calling `evaluator.evaluate` against the live feed), not only the Linux install of step 1.
+A release's Linux archive is what is run, and its banner is what every platform of that release prints.
+
 The managed `Baseline` (`internal/managedtools`) is a floor, not a pin; it must itself be a qualified release, which
 `TestTheManagedEricwBaselineIsAQualifiedQuake2Release` holds.
 
@@ -239,6 +245,12 @@ Release 2.5.17n-ap.3030 (`NEW_340A`: narrow openings keep their portals) was run
 linux-amd64 archive: every exit and every file left is 3026's, every `.lin` byte-identical, the logs differ only in
 the banner and its build date (`testdata/q3/logs-ap.3030`, `lin-ap.3030`); the stale `.lin` is deleted. Its exact
 banner `2.5.17n-ap.3030+gca2e281d.upstream.82161339` joins the list; the built-in fork profile names it.
+
+Release 2.5.17n-ap.3052 (`NEW_1124`, commit 165a6594), what a fresh install takes, was run the same way beside 3030
+on one day: every exit, file left and `.lin` is 3030's; the quiet logs differ only in the banner, build date and
+timings, and the `-v` logs add two zero counts of its leaf repairs; the sealed BSPs differ in bytes
+(`testdata/q3/logs-ap.3052`, `lin-ap.3052`). The built-in fork profile still names 3030: reading a release is not
+adopting it.
 
 ## Three states that are never one
 

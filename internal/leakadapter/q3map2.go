@@ -37,7 +37,7 @@ const Q3Map2ForkVersion = "2.5.17n-ap.3030+gca2e281d.upstream.82161339"
 const Q3Map2ForkVersion3052 = "2.5.17n-ap.3052+g165a6594.upstream.82161339"
 
 // Q3Map2MeasuredVersions are the Q3Map2 builds the reading below was measured on.
-var Q3Map2MeasuredVersions = []string{Q3Map2MeasuredVersion, Q3Map2ForkVersion3026, Q3Map2ForkVersion}
+var Q3Map2MeasuredVersions = []string{Q3Map2MeasuredVersion, Q3Map2ForkVersion3026, Q3Map2ForkVersion, Q3Map2ForkVersion3052}
 
 // What Q3Map2 2.5.17n prints, measured on the authored controls in
 // `testdata/q3/controls` (the logs beside them are those runs).

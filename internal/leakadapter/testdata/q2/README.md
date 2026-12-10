@@ -100,3 +100,18 @@ texinfo file byte for byte — and every point file is 1.4559's; the logs differ
 19 after normalising those). `TestTheRelease1560QbspIsReadAsTheMeasuredRelease` reads each row as the 1.4559 row is
 read. `pts-1.4560/i_stale_pts.pts` is the planted file (1.4559's). The runner is
 `LLM/runs/auto-pigeon/NEW_508C/20261112T184510Z/q2-qualify/scripts/run_aucom_controls_1.4560.sh` (NEW_507A's script).
+
+## The releases 1.4587, 1.4598 and 1.4599 (`NEW_1124`)
+
+`logs-<release>/` and `pts-<release>/` are the same controls run by the three releases one Companion installs afresh
+since 2026-12-09: 1.4599 on Linux and Windows (`2.0.0-alpha11-113-gf5c28538+auto-pigeon.1.4599`, linux-amd64 zip
+`162f3e7d…`, qbsp `faafbd68…`), 1.4598 on an Intel Mac (`…-112-ga93c2553+auto-pigeon.1.4598`, zip `9da177fe…`, qbsp
+`0328073e…`) and 1.4587 on Apple silicon (`…-101-gd3954991+auto-pigeon.1.4587`, zip `4076596e…`, qbsp `12a65aa5…`).
+Each is the published linux-amd64 archive, run on 2026-12-10 beside 1.4560 by one script with the retail pak0-pak2
+as the game view. 1.4560 run again reproduces `logs-1.4560/` (19 of 19, banner, timings and progress apart), which is
+how the script was checked. Every exit, file left and point file is 1.4560's, every BSP, `.prt`, `.leak.prt` and
+texinfo file byte for byte, and the logs differ only in the banner, timings and progress ticks (19 of 19 each).
+`pts-<release>/i_stale_pts.pts` is the planted file. `TestTheReleasesAFreshInstallTakesAreReadAsTheMeasuredRelease`
+reads each row as the 1.4518 row is read. The runner is
+`LLM/runs/auto-pigeon/NEW_1124_AUCOM_Align-Compiler-Profiles-And-Verify-Quake-II-Policy/20261210T2030Z/kit/controls_q2retail.py`.
+
