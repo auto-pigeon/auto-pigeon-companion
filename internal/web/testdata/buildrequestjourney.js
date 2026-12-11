@@ -78,6 +78,29 @@
 
     await waitFor("the request's card", () => /Ready in Build & Run/.test(textOf(cardFor(first))));
     record("the request opened in Build & Run", !$("area-play").hidden && /Build requested by the editor/.test(textOf(cardFor(first))), textOf(cardFor(first)));
+
+    // The form is shown again while it is still opening the request (setup
+    // finishing, the area shown twice): the older read must not decide that the
+    // request is gone while the newer one is still reading the map (#59). The
+    // map list is slowed so that the older read always finishes first.
+    const adopted = (await window.AUCOM.api(`/api/v1/build-request/pending?request_id=${first}`)).body;
+    const unslowed = window.fetch;
+    let slow = 0;
+    window.fetch = async (input, init) => {
+      if (String(typeof input === "string" ? input : input.url).includes("/api/v1/library/catalog")) {
+        slow += 1;
+        await sleep(slow * 400);
+      }
+      return unslowed(input, init);
+    };
+    const opening = window.AUCOM.areas.play.adoptBuildRequest(adopted);
+    window.AUCOM.areas.play.refresh();
+    await opening;
+    await sleep(1200);
+    window.fetch = unslowed;
+    record("a second read of the form does not let the request go",
+      slow >= 2 && !dropped() && /Ready in Build & Run/.test(textOf(cardFor(first))),
+      `reads=${slow} dropped=${dropped()} card=${textOf(cardFor(first))}`);
     // The fixture's pipeline is not the game's preferred one: chosen by hand,
     // which is not a change of what the editor asked for.
     if ($("play-pipeline").value !== settings.pipeline_id) {
