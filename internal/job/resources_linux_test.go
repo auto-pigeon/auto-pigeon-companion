@@ -201,10 +201,7 @@ func TestTheSamplerMeasuresTheToolsOwnTreeBusyThenQuiet(t *testing.T) {
 	if finished.Resources == nil || finished.Resources.PeakRSSBytes < 2*60*mib || finished.Resources.Samples < 3 {
 		t.Errorf("the record's summary = %+v", finished.Resources)
 	}
-	h.service.mu.Lock()
-	left := len(h.service.samplers)
-	h.service.mu.Unlock()
-	if left != 0 {
+	if left := samplersLeft(h); left != 0 {
 		t.Errorf("%d samplers left after both jobs ended", left)
 	}
 	// The other job, concurrently: its own tree, one process.
@@ -386,10 +383,23 @@ func TestATimedOutOrStoppedToolLeavesNoSamplerBehind(t *testing.T) {
 	if view := h.service.Live(cancelled); view.Resources == nil || view.Resources.State != ResourcesFinished || view.Resources.CPUPercent != nil {
 		t.Fatalf("a stopped job's reading = %+v, want finished with no live figure", view.Resources)
 	}
-	h.service.mu.Lock()
-	defer h.service.mu.Unlock()
-	if len(h.service.samplers) != 0 {
-		t.Fatalf("%d samplers left", len(h.service.samplers))
+	if left := samplersLeft(h); left != 0 {
+		t.Fatalf("%d samplers left", left)
+	}
+}
+
+// samplersLeft waits for the workers to let their samplers go: a job's record
+// is final, which is what Wait sees, a moment before its worker returns.
+func samplersLeft(h *harness) int {
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		h.service.mu.Lock()
+		left := len(h.service.samplers)
+		h.service.mu.Unlock()
+		if left == 0 || time.Now().After(deadline) {
+			return left
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 
