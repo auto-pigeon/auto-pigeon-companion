@@ -2769,7 +2769,10 @@
         await Promise.all([loadPipelines(), loadEngines(), signedIn ? loadMaps() : null]);
         if (own === refreshes && signedIn && state.map) await loadRevisions(state.map.asset_id, { keep: true });
       } finally {
-        settle();
+        // A refresh that was overtaken has not read the revisions: whoever
+        // waits on it waits for the newer one too, or it would find no
+        // revision and let the editor's request go (#59).
+        settle(own === refreshes ? undefined : ready);
       }
       if (own !== refreshes) return;
       askForGame();
