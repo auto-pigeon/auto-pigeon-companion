@@ -239,7 +239,8 @@
     for (const id of [...cards.keys()]) resolve(id, false);
   }
 
-  const statusRead = () => window.AUCOM.status ? Promise.resolve()
+  // `status` is {} until the first answer (core.js).
+  const statusRead = () => typeof window.AUCOM.status.authenticated === "boolean" ? Promise.resolve()
     : new Promise((resolve) => document.addEventListener("aucom:status", () => resolve(), { once: true }));
 
   // review takes one request into Build & Run. It starts nothing: the form
