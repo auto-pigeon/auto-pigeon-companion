@@ -1018,6 +1018,9 @@ func (b *fixtureBackend) assetView() map[string]any {
 // --- the fixture machine ----------------------------------------------------
 
 type machine struct {
+	// statusDelay holds back /api/status from the page (browser journeys).
+	statusDelay time.Duration
+
 	t        *testing.T
 	server   *Server
 	backend  *fixtureBackend

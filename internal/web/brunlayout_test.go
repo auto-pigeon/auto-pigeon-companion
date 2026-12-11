@@ -56,3 +56,27 @@ func TestBuildAndRunPrimaryActionStaysReachableInBothLayouts(t *testing.T) {
 		}
 	}
 }
+
+// An editor's request can open before the page has been told who is signed in:
+// its watch starts with the script, /api/status is asked after the settings. The
+// form read that as signed out, turned to a local file and dismissed the
+// request (#59).
+func TestAnEditorRequestOpenedBeforeTheSignInStateArrivesIsKept(t *testing.T) {
+	browser := findBrowser(t)
+	if browser == "" {
+		t.Skip("no Chrome-family browser on this machine; set AUCOM_TEST_BROWSER to name one")
+	}
+	previous := buildRunPoll
+	buildRunPoll = 20 * time.Millisecond
+	t.Cleanup(func() { buildRunPoll = previous })
+
+	m := newMachine(t)
+	m.preparePlay(t)
+	m.server.runner = &fixtureConverter{}
+	m.saveRoom("brunlayout", 4, q1Room("first.wad;second.wad", false), nil)
+	m.backend.textures = withheldExport(m, "").build(t)
+	first := m.editorBuildRequest(aub.BuildIntentBuild, "quake1", nil)
+	m.statusDelay = 3 * time.Second
+	drivePlayPageWith(t, m, browser, "1440,900", "status-late", "testdata/brunlayout.js", nil,
+		map[string]any{"mode": "build_run", "first_request": first.RequestID})
+}

@@ -31,6 +31,9 @@ import (
 // a way to make the fixture backend serve a bundle it could not complete,
 // halfway through the journey.
 type playDriveHandler struct {
+	// statusDelay holds back /api/status, as a slow machine does (#59).
+	statusDelay time.Duration
+
 	*driveHandler
 	backend *fixtureBackend
 	// shots is nil unless AUCOM_JOURNEY_SCREENSHOTS is set; see screenshot_test.go.
@@ -41,6 +44,9 @@ type playDriveHandler struct {
 }
 
 func (d *playDriveHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/api/status" {
+		time.Sleep(d.statusDelay)
+	}
 	if control, ok := d.controls[r.URL.Path]; ok {
 		control()
 		w.WriteHeader(http.StatusNoContent)
@@ -210,8 +216,9 @@ func drivePlayPageWith(t *testing.T, m *machine, browser, window, label, driver 
 			reports: make(chan journeyReport, 1),
 			logs:    make(chan string, 256),
 		},
-		backend:  m.backend,
-		controls: controls,
+		backend:     m.backend,
+		controls:    controls,
+		statusDelay: m.statusDelay,
 	}
 	front := httptest.NewServer(handler)
 	defer front.Close()
