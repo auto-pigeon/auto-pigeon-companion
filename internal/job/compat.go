@@ -256,6 +256,12 @@ func (s *Service) probe(entry CatalogEntry, executable, path string, request Req
 		return fact
 	}
 	fact.Size, fact.ModifiedAt, fact.SHA256 = identity.Size, identity.ModifiedAt, identity.SHA256
+	// Not started, and not remembered: the refusal is about the installation,
+	// which a reinstall changes without changing this program's bytes.
+	if refused := s.refused(path); refused != nil {
+		fact.State, fact.Detail = binding.FactFailed, refused.Error()
+		return fact
+	}
 	defer func() {
 		s.mu.Lock()
 		s.facts[factKey(path, fact.SHA256, fact.Requirement)] = fact
