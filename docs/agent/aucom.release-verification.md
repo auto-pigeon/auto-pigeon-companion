@@ -32,14 +32,10 @@ paths:
 
 ## 8. A BUILD IS NOT A VERIFICATION, AND FIVE STATES KEEP THEM APART (`AUT/AUCOM 231`)
 
-`build/release.sh` produces six artifacts. That is six statements that this code
-COMPILES for six targets, and it is not one statement about whether the program
-starts, registers a URI scheme, finds a compiler, writes a PAK or composes an
-engine command on any of them. `219` asked one Linux-amd64 agent to execute
-Windows, Linux-arm64 and macOS targets and to launch Quake without owned game
-data; none of that is something an agent on one machine can do, and none of the
-failures would have been a product defect. `231` made the evidence model honest
-and shipped the kit that closes a row.
+`build/release.sh` produces six artifacts: six statements that this code COMPILES for six targets, and not one
+about whether the program starts, registers a URI scheme, finds a compiler, writes a PAK or composes an engine
+command on any of them. One machine cannot execute the other targets or launch Quake without owned game data.
+`231` made the evidence model honest and shipped the kit that closes a row.
 
 **`internal/release/native-support.json` is the declaration, and
 `StateOf` is the one derivation.** Five states, and `build_only` and
@@ -60,17 +56,12 @@ the same rule in the same words over imported bundles, and reports a row this
 file claims that no bundle supports. Do not add a flag that accepts a build as
 evidence, and do not widen `built` into `supported` in a release note.
 
-**The kit is NOT in the download; it runs from a checkout.** Until
-2026-09-25 `acceptance/run-acceptance.sh`, `acceptance/run-acceptance.ps1` and
-`kit-options.json` went into every archive. The operator decided an archive
-carries what runs the Companion and nothing else — no acceptance kit, no
-licence or notice files — so the owner runs the kit from a checkout against an
-unpacked archive: `acceptance/run-acceptance.sh --companion
-<unpacked archive>/companion` (`.ps1` with `-Companion`). The scripts check the
-`SHA256SUMS` beside the program they are given, which is still in every
-non-macOS archive. A platform nobody has run stays `build_only` until somebody
-with that machine does. Both entry points stay in `acceptance/`: a Linux
-machine with `pwsh` and a Windows machine with a POSIX shell are both real.
+**The kit is NOT in the download; it runs from a checkout.** Since 2026-09-25 an archive carries what runs the
+Companion and nothing else (operator decision: no acceptance kit, no licence or notice files). The owner runs it
+against an unpacked archive: `acceptance/run-acceptance.sh --companion <unpacked archive>/companion` (`.ps1` with
+`-Companion`). The scripts check the `SHA256SUMS` beside the program they are given, still in every non-macOS
+archive. A platform nobody has run stays `build_only` until somebody with that machine does. Both entry points stay
+in `acceptance/`: a Linux machine with `pwsh` and a Windows machine with a POSIX shell are both real.
 
 **The LANES are in the program, once.** `internal/nativeacceptance` drives THIS
 BINARY as a child process, lane by lane. Two hand-written harnesses in two shell
@@ -128,12 +119,10 @@ is for the platform it is filed under, and it runs the host's converter to ask w
 repository is checked out and no job reads a secret, so a release builds from a clone. The bundle
 manifest, the release manifest and the release notes carry the library's version and commit.
 
-**The APMap a release can read is that revision's, so a new contract needs a `go get` here.** The old
-rule, that each release took the head of the extractor's branch, is superseded: it protected a release
-from falling behind the APMap version the editor saves, and that protection is now a deliberate step.
-When AULIBS promotes an APMap version, move this repository's pin in the same change that needs it, and
-never by resolving `main` in a workflow: two jobs resolving a branch independently can compile one binary
-against a revision another's manifest does not name.
+**The APMap a release can read is that revision's, so a new contract needs a `go get` here.** When AULIBS promotes
+an APMap version, move this repository's pin in the same change that needs it, never by resolving `main` in a
+workflow: two jobs resolving a branch independently can compile one binary against a revision another's manifest
+does not name.
 
 **Which targets release is `build/converter.json`'s own statement**, joined with
 `internal/release/native-support.json`. The converter inherits no other program's support matrix.
@@ -154,11 +143,9 @@ the APMap 1.3 slab kept as backward-compatibility evidence and a Quake 1 APMap
 what each `.map` must hold, a fixture without an entry fails the run, and a
 document declaring a version nobody defined must be refused.
 
-**The join verdict and the native-support state are two axes.**
-`bundled_release`, `build_only` and `refused` answer one question: may this
-archive be a download? That depends on both repositories' release
-authorities. `StateOf` answers a different one: has this program been run on
-this hardware? A `bundled_release` darwin/amd64 whose Companion state is
+**The join verdict and the native-support state are two axes.** `bundled_release`, `build_only` and `refused` answer
+whether this archive may be a download (it depends on both repositories' release authorities); `StateOf` answers
+whether this program has been run on this hardware. A `bundled_release` darwin/amd64 whose Companion state is
 `build_only` is honest, and the release notes print both. Do not merge them.
 
 **CI native acceptance is evidence for one run, not a verification record.**
@@ -178,18 +165,13 @@ start `serve --interactive`, the no-argument launch minus the system opener,
 and both are headless evidence: neither is a person's double-click, and
 neither moves a row of `native-support.json`.
 
-**Browser cold startup is measured separately from closing an AUCOM page.**
-Release run `37821483904` passed every build and the raw-socket lifecycle gate,
-then timed out waiting for Chrome's DevTools profile file. The harness now
-allows 120 seconds for browser startup, retains a bounded stderr tail on
-failure, and records the process state before cleanup so its own termination
-signal is not presented as Chrome's exit. The harness-only application startup
-window allows that cold start plus the first page's existing wait; production
-startup and close-grace defaults are unchanged. A present browser that cannot
-start still fails acceptance. `build/test_release_acceptance.py`, driven by
-`go test`, checks delayed startup, real process exit, transient file access and
-cleanup; the native gate still validates two actual browser tabs and AUCOM's
-leases.
+**Browser cold startup is measured separately from closing an AUCOM page.** The harness allows 120 seconds for
+browser startup (release run `37821483904` timed out on Chrome's DevTools profile file), keeps a bounded stderr tail
+on failure, and records the process state before cleanup so its own termination signal is not read as Chrome's exit.
+Its application startup window allows that cold start plus the first page's existing wait; production startup and
+close-grace defaults are unchanged. A present browser that cannot start still fails acceptance.
+`build/test_release_acceptance.py` (run by `go test`) checks delayed startup, process exit, transient file access
+and cleanup; the native gate still validates two real tabs and AUCOM's leases.
 
 **Reruns compare and never overwrite.** Archives are written by
 `releaselib.write_zip` with fixed times, order and permissions, so one commit
@@ -231,15 +213,15 @@ The first push under it: `56684ce3` (`NEW_329D`), build run `39623990464`, relea
 ## Proving a candidate end to end before it is published (`NEW_1124`)
 
 Build the candidate on the test host and drive it by CLI and the page's HTTP API, each run with its own `HOME` and
-`XDG_*`, with the previous release as the red control. Four things a plain run gets wrong:
+`XDG_*`, the previous release as red control. A plain run gets four things wrong:
 
 - **A development build has no converter**, so the no-point-entity guard does not run and such a map compiles. Point
-  `AUCOM_MAPIO_BINARY` at the converter of a released bundle.
-- **Quake II and III pipelines read "needs setup" until each profile's game folders are recorded** once
+  `AUCOM_MAPIO_BINARY` at a released bundle's converter.
+- **Quake II and III pipelines read "needs setup"** until each profile's game folders are recorded
   (`companion acquire roots <profile> --root game_root=…`).
-- **A leak verdict exists only for a map saved on the server.** For a local build, run the same classification the
-  server runs (`internal/web/leaktest.go`, `buildLeakResult`) on that build's own log, BSP and point file, from a
-  throwaway copy of the source revision that ran it.
+- **A leak verdict exists only for a map saved on the server.** For a local build, run the server's classification
+  (`internal/web/leaktest.go`, `buildLeakResult`) on that build's log, BSP and point file, from a throwaway copy of
+  the source revision that ran it.
 - **The release check is hourly.** An older install seeded by a fixture build (`-tags aucom_fixture_releases`) offers
   no update to the next binary until the recorded check ages.
 
