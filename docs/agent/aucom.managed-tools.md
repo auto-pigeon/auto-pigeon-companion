@@ -63,6 +63,14 @@ update belongs to `NEW_368`, which consumes this coordinator and its verificatio
    entries; every file against the archive's `MANIFEST.json`; program headers against this
    processor; one rename. Then `job.Service.ProbeAt` — the executor's own version check — before
    anything is bound. A failure removes the installation; the active one is untouched.
+4a. **Asked again before every run (AUCOM #58).** `install.json` records every file's SHA-256 from the
+    archive's list. `VerifyProgram` (`job.Options.VerifyProgram`, wired in `cli.openJobs`) runs before any
+    process of a managed installation, and a recorded "compatible" is not believed about a refused one;
+    status is then `failed`, never `ready`, with a repair. A changed, missing or unrecorded file refuses the
+    whole installation, **including one an earlier Companion made with no record**: the coordinator installs
+    the newest verified release beside it (never into the folder), keeps the old one until that has arrived,
+    then prunes it. A person's own programs are not judged. This is identity against what was installed, not
+    against someone who can rewrite the record too (T55).
 5. **Bind only what nobody chose.** `web.bindManaged` rebinds a profile only when it is unbound,
    has no programs, or is already `managed_official`; all of a tool's profiles in one
    `binding.Update`. A person's own program clears `managed` and is never replaced; Settings and

@@ -302,6 +302,22 @@ it, and these builds are **not signed**. Offline, a failed setup retries a minut
 later and then less often, with a **Retry** button; a working installation keeps
 working offline.
 
+**Checked again before every run.** The Companion records the SHA-256 of each
+file it installed, and runs a compiler only while all of them still match. If
+one was changed or removed, `companion tools status` says so instead of
+**ready**, nothing of that installation is started, and the Companion installs
+the release again in a new folder beside it. An installation made by an earlier
+Companion has no such record, so it is installed again once (a download); until
+that has succeeded, for example while you are offline, builds that need it are
+refused and say why. Programs you chose yourself are not checked this way.
+
+```console
+$ companion tools status
+  EricW tools (Auto-Pigeon build)    failed 1.4599
+      /home/me/auto-pigeon-companion/build-tools/ericw-tools/1.4599-162f3e7d/bin/qbsp is not the file release 1.4599 installed (SHA-256 differs); install the toolchain again
+$ companion tools update          # replaces it, as the running Companion also does by itself
+```
+
 **Update, bottom left.** The **Update** button at the bottom of the left
 sidebar checks now and installs the current official versions of Auto-Pigeon
 Companion, EricW tools and q3map2 in one go: what is missing is installed, what

@@ -841,12 +841,15 @@ var rows = []Row{
 	},
 	{
 		ID: "T55", Category: CatSupply,
-		Title:      "A managed toolchain release is not what its release says, or unpacks outside its folder",
+		Title:      "A managed toolchain release is not what its release says, unpacks outside its folder, or is changed once installed",
 		Asset:      "the compiler every built-in build profile runs, and the rest of the user's disk",
-		Vector:     "A release asset replaced after publication, a download cut short, a republished version with other bytes, an archive with a `../` or absolute name, a link, two names that are one file on Windows or macOS, a zip bomb, a library missing beside a program, or an x86 build on an ARM machine.",
-		Mitigation: "internal/managedtools checks the release manifest's schema, tag, version, target, acceptance and SHA-256 against GitHub's listing and its own asset digest before downloading; hashes the archive against both before unpacking; unpacks into a staging folder under bounds on entries and bytes, refusing every escaping, absolute, linked, device-named or case-colliding entry; checks every file against the archive's own file list and each program's header against this processor; and makes the installation one rename. Nothing refused is run; the active installation is untouched; a version seen with other bytes is an integrity event and never installed.",
+		Vector:     "A release asset replaced after publication, a download cut short, a republished version with other bytes, an archive with a `../` or absolute name, a link, two names that are one file on Windows or macOS, a zip bomb, a library missing beside a program, or an x86 build on an ARM machine; or, after installation, a program or library in the managed folder replaced by one that prints the same version.",
+		Mitigation: "internal/managedtools checks the release manifest's schema, tag, version, target, acceptance and SHA-256 against GitHub's listing and its own asset digest before downloading; hashes the archive against both before unpacking; unpacks into a staging folder under bounds on entries and bytes, refusing every escaping, absolute, linked, device-named or case-colliding entry; checks every file against the archive's own file list and each program's header against this processor; and makes the installation one rename. Nothing refused is run; the active installation is untouched; a version seen with other bytes is an integrity event and never installed. The installation records each file's SHA-256, and the executor starts nothing of one whose files no longer match or that has no record (VerifyProgram, AUCOM #58): it is installed again beside the old folder. That catches a changed or damaged file, not somebody who rewrites the record as well, who already runs code as this user.",
 		Evidence: []Evidence{
 			{"internal/managedtools", "TestEveryArchiveThatIsNotWhatItsReleaseSaysIsRefused"},
+			{"internal/managedtools", "TestAnInstallationThatIsNotWhatItsArchiveListedIsNotReadyAndIsReplaced"},
+			{"internal/managedtools", "TestAReplacementThatFailsKeepsTheOldFolderAndStillRefusesIt"},
+			{"internal/job", "TestAProgramThatFailsVerificationIsNeverRun"},
 			{"internal/managedtools", "TestIneligibleReleasesAreRefusedForTheirReasonAndAnOlderOneIsChosen"},
 			{"internal/managedtools", "TestAVersionRepublishedWithOtherBytesIsAnIntegrityEventAndNeverInstalled"},
 			{"internal/managedtools", "TestAFailedVersionCheckLeavesThePriorVersionActive"},
