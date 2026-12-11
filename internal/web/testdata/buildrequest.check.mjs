@@ -29,13 +29,14 @@ const resolved = (request, name, revision) => ({ ...request, name, asset_id: "ma
   revision_id: "rev-" + request.request_id[0], content_sha256: "1".repeat(64), game_profile: "quake1",
   preferred_tool: "auto-pigeon.ericw-tools.auto-pigeon-build.q1", normal_pipeline: "auto-pigeon.q1.normal" });
 
-function load() {
+function load({ status = { authenticated: true } } = {}) {
   const box = element("section");
   const calls = [], waiting = [], adopted = [], events = [];
   const listeners = {};
   let watch = null;
   const window = {
     AUCOM: {
+      status,
       $: (id) => (id === "build-request" ? box : element("div")), el: element, record() {}, showArea() {},
       t: (message, slots = {}) => message.replace(/\{(\w+)\}/g, (_, key) => String(slots[key])),
       withBusy: (_control, work) => work(),
@@ -272,4 +273,19 @@ const cardOf = (box, id) => box.children.find((card) => card.attrs?.["data-reque
   assert.ok(buttonNamed(cardOf(p.box, A.request_id), "Open this request"));
 }
 
-console.log("buildrequest.check.mjs: 9 cases passed");
+// 10. The watch starts with the page: until /api/status has answered, who is
+//     signed in is unknown and no request is taken into the form (#59).
+{
+  const p = load({ status: {} });
+  await p.answer(REQUEST, 200, list(A));
+  await p.answer(PENDING, 200, resolved(A, "first", 3));
+  assert.equal(p.calls.filter((call) => call.path === "/api/v1/build-request/review").length, 0);
+  assert.equal(p.adopted.length, 0);
+  p.window.AUCOM.status = { authenticated: true };
+  p.document.dispatchEvent(new CustomEvent("aucom:status", { detail: { authenticated: true } }));
+  await p.settle();
+  await p.answer("/api/v1/build-request/review", 200, { reviewing: true });
+  assert.equal(p.adopted.length, 1);
+}
+
+console.log("buildrequest.check.mjs: 10 cases passed");
