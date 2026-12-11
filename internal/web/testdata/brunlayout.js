@@ -40,7 +40,14 @@
     for (;;) {
       const value = predicate();
       if (value) return value;
-      if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`);
+      if (Date.now() > deadline) {
+        // What was on screen instead: a slow runner and a request that was let
+        // go look the same without it (#59).
+        const cards = [...document.querySelectorAll("#build-request .leak-request__card")].map(textOf).join(" || ");
+        throw new Error(`timed out waiting for ${what}; play hidden=${$("area-play")?.hidden}; cards: ${cards.slice(0, 300)}; ` +
+          `start hidden=${$("play-start")?.hidden}; note: ${textOf($("play-request-note"))}; map=${$("play-map")?.value} ` +
+          `revision=${$("play-revision")?.value}; review: ${textOf($("play-review")).slice(0, 160)}`);
+      }
       await sleep(50);
     }
   }

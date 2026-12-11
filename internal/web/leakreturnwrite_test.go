@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/auto-pigeon/auto-pigeon-companion/internal/fsshare"
 )
@@ -42,6 +43,9 @@ func TestAReturnRecordBeingRewrittenIsAlwaysReadWhole(t *testing.T) {
 		if err != nil || (!bytes.Equal(raw, old) && !bytes.Equal(raw, replacement)) {
 			t.Fatalf("read %d bytes of a record being rewritten (%v)", len(raw), err)
 		}
+		// Windows refuses the rename while a handle is open, so the reader
+		// leaves the writer a gap.
+		time.Sleep(100 * time.Microsecond)
 		select {
 		case err := <-done:
 			if err != nil {
