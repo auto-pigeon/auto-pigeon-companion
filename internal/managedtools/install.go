@@ -64,6 +64,9 @@ type InstallRecord struct {
 	Members       []BundleMember `json:"members,omitempty"`
 	Sidecar       *Sidecar       `json:"sidecar,omitempty"`
 	PlatformState string         `json:"platform_state,omitempty"`
+	// Files is a toolchain's every file with the digest the archive's list
+	// gave it: what is asked again before any of it runs (AUCOM #58).
+	Files []InstalledFile `json:"files,omitempty"`
 }
 
 // Ref is the record's index entry.
@@ -110,8 +113,8 @@ func (in installer) install(ctx context.Context, tool Tool, candidate Candidate,
 		progress = func(string, int64, int64) {}
 	}
 	toolDir := in.toolDir(tool)
-	final := filepath.Join(toolDir, dirName(candidate))
-	if record, err := ReadInstall(final); err == nil && record.ActualSHA256 == candidate.SHA256 && record.AssetID == candidate.AssetID {
+	final, record, found := in.destination(toolDir, candidate)
+	if found {
 		return record, nil
 	}
 	if err := os.MkdirAll(toolDir, 0o755); err != nil {
@@ -127,7 +130,7 @@ func (in installer) install(ctx context.Context, tool Tool, candidate Candidate,
 	}
 	defer lock.Release()
 	// Under the lock, so another process may have finished it meanwhile.
-	if record, err := ReadInstall(final); err == nil && record.ActualSHA256 == candidate.SHA256 && record.AssetID == candidate.AssetID {
+	if final, record, found = in.destination(toolDir, candidate); found {
 		return record, nil
 	}
 	// What an earlier, interrupted attempt left: a staging folder, or a final
@@ -191,6 +194,7 @@ func (in installer) install(ctx context.Context, tool Tool, candidate Candidate,
 	}
 	programs := map[string]string{}
 	var members []BundleMember
+	var files []InstalledFile
 	commit, licenses := "", filepath.Join(final, "licenses")
 	if tool.Kind == KindApplication {
 		bundle, err := unpackBundle(archivePath, unpacked, candidate, in.limits)
@@ -214,6 +218,9 @@ func (in installer) install(ctx context.Context, tool Tool, candidate Candidate,
 			return InstallRecord{}, err
 		}
 		commit = manifest.Commit
+		for _, file := range manifest.Files {
+			files = append(files, InstalledFile{Path: file.Path, SHA256: file.SHA256})
+		}
 		for _, program := range tool.Programs {
 			name := filepath.Base(program)
 			inStaging := programPath(unpacked, program, candidate.Target)
@@ -226,7 +233,7 @@ func (in installer) install(ctx context.Context, tool Tool, candidate Candidate,
 			programs[name] = programPath(final, program, candidate.Target)
 		}
 	}
-	record := InstallRecord{
+	record = InstallRecord{
 		Schema:         InstallSchema,
 		Tool:           tool.ID,
 		Repository:     tool.Owner + "/" + tool.Repo,
@@ -254,6 +261,7 @@ func (in installer) install(ctx context.Context, tool Tool, candidate Candidate,
 		Licenses:       licenses,
 		CompletedAt:    time.Now().UTC(),
 		Members:        members,
+		Files:          files,
 		Sidecar:        candidate.Sidecar,
 		PlatformState:  candidate.PlatformState,
 	}
@@ -278,6 +286,27 @@ func (in installer) free(dir string) int64 {
 		return in.freeSpace(dir)
 	}
 	return freeBytes(dir)
+}
+
+// destination is where this candidate's installation goes: a folder already
+// holding it, verified, or the first of its names that no recorded
+// installation occupies. An installation whose files fail the check is left
+// as it is — a version folder is never changed after its rename — and the new
+// one goes beside it; pruning removes the old one once nothing uses it.
+func (in installer) destination(toolDir string, candidate Candidate) (string, InstallRecord, bool) {
+	base := filepath.Join(toolDir, dirName(candidate))
+	final := base
+	for attempt := 1; attempt < 100; attempt++ {
+		record, err := ReadInstall(final)
+		if err != nil {
+			break
+		}
+		if record.ActualSHA256 == candidate.SHA256 && record.AssetID == candidate.AssetID && VerifyFiles(record) == nil {
+			return final, record, true
+		}
+		final = fmt.Sprintf("%s.%d", base, attempt)
+	}
+	return final, InstallRecord{}, false
 }
 
 // ReadInstall reads and checks one installation's record: the record is

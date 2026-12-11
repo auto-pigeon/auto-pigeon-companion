@@ -87,7 +87,9 @@ func (s *Service) CheckCompatibility(profileID string, again bool) (map[string]b
 		}
 		path := invocation.Command.Executable
 		fact, known := binding.ExecutableFact{}, false
-		if !again {
+		// A recorded answer is not believed about a program that would be
+		// refused: asking again runs into the same refusal, with its reason.
+		if !again && s.refused(path) == nil {
 			if identity, err := compat.Digest(path); err == nil {
 				fact, known = s.knownFact(profileID, name, path, identity.SHA256, tool.CompatibilityProbe.Requirement(name))
 				// The cheap half of the identity is what a page compares, so it
@@ -172,6 +174,11 @@ func (s *Service) ensureCompatible(entry CatalogEntry, action profile.Action, pa
 		return nil
 	}
 	identity, err := compat.Digest(path)
+	if err == nil {
+		if refused := s.refused(path); refused != nil {
+			return failure.As(failure.ToolUnverified, refused)
+		}
+	}
 	if err != nil {
 		// Not there, or not readable. [checkExecutable] refuses that with its
 		// own sentence and its own class; saying "incompatible" about a file
@@ -201,6 +208,14 @@ func (s *Service) ensureCompatible(entry CatalogEntry, action profile.Action, pa
 		class = failure.ToolUnavailable
 	}
 	return failure.As(class, finding)
+}
+
+// refused is why [Options.VerifyProgram] will not have path run, or nil.
+func (s *Service) refused(path string) error {
+	if s.verifyProgram == nil {
+		return nil
+	}
+	return s.verifyProgram(path)
 }
 
 // knownFact is the recorded answer for exactly these bytes and exactly this

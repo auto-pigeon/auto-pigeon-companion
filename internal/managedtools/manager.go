@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -579,6 +580,11 @@ func (m *Manager) advance(ctx context.Context, tool Tool) error {
 			return nil
 		}
 		staged, isStaged := ts.installedIn(best.Identity(), m.installer.toolDir(tool))
+		// A folder whose files fail the check is no installation to switch to:
+		// the release is installed again beside it (AUCOM #58).
+		if isStaged && !intact(staged) {
+			isStaged = false
+		}
 		if isStaged && filepath.Clean(staged.Dir) == filepath.Clean(ts.Active.Dir) {
 			// The newest verified release IS what is in use: there is nothing
 			// to replace it with, and re-binding it on every step would only
@@ -816,10 +822,14 @@ func (m *Manager) activate(tool Tool, record InstallRecord, update bool) error {
 		if ts.Active != nil && ts.Active.Dir != record.Dir {
 			previous := *ts.Active
 			ts.Previous = &previous
+			// Nothing is kept to go back to that could not be run again.
+			if tool.Kind != KindApplication && !intact(previous) {
+				ts.Previous = nil
+			}
 		}
 		ref := record.Ref()
 		ts.Active = &ref
-		if _, known := ts.installed(ref.Identity()); !known {
+		if !slices.ContainsFunc(ts.Installed, func(have InstallRef) bool { return have.Dir == ref.Dir }) {
 			ts.Installed = append(ts.Installed, ref)
 		}
 		if ts.IntentFor != nil && *ts.IntentFor == ref.Identity() {

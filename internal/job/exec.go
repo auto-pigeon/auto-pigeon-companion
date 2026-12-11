@@ -103,6 +103,8 @@ type execution struct {
 	// progress reads both streams for a percentage the tool printed. Nil
 	// leaves the output unread for it.
 	progress *progressTracker
+	// verify is [Options.VerifyProgram].
+	verify func(path string) error
 }
 
 // outcome is what one supervised run produced.
@@ -195,6 +197,13 @@ func (e *execution) run(ctx context.Context) outcome {
 	if err := checkExecutable(e.invocation.Command.Executable); err != nil {
 		result.err = err
 		return result
+	}
+	// The last thing before the process: the file that is about to run.
+	if e.verify != nil {
+		if err := e.verify(e.invocation.Command.Executable); err != nil {
+			result.err = failure.As(failure.ToolUnverified, err)
+			return result
+		}
 	}
 	if err := os.MkdirAll(e.invocation.Command.WorkingDir, 0o700); err != nil {
 		result.err = fmt.Errorf("job: creating the working directory %s: %w", e.invocation.Command.WorkingDir, err)

@@ -1,6 +1,7 @@
 package managedtools
 
 import (
+	"strings"
 	"time"
 )
 
@@ -143,6 +144,13 @@ func (m *Manager) Status() Status {
 			view.Phase, view.Version = PhaseVerifying, live.Version
 		case view.Active != nil:
 			view.Phase, view.Version = PhaseReady, view.Active.Version
+			if err := VerifyFiles(*view.Active); err != nil {
+				// Not ready: nothing of it will be run (AUCOM #58).
+				view.Phase, view.Detail = PhaseFailed, strings.TrimPrefix(err.Error(), "managedtools: ")
+				if ts.Failure != nil {
+					view.Detail += "; replacing it failed: " + ts.Failure.Error
+				}
+			}
 		case live.Phase == "checking":
 			view.Phase = PhaseChecking
 		case ts.Failure != nil:

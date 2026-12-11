@@ -83,6 +83,10 @@ type Options struct {
 	// in memory only, which is right for a test and for a store with no
 	// binding file.
 	RecordFacts func(profileID string, facts map[string]binding.ExecutableFact) error
+	// VerifyProgram is asked about a program before it is run or its answer is
+	// believed: a managed installation's files must still be the ones its
+	// archive listed (AUCOM #58). Nil asks nothing.
+	VerifyProgram func(path string) error
 }
 
 // Service is the job runtime.
@@ -101,6 +105,8 @@ type Service struct {
 	logf        func(string, ...any)
 	onFinished  func(*Job, string)
 	recordFacts func(string, map[string]binding.ExecutableFact) error
+	// verifyProgram is [Options.VerifyProgram].
+	verifyProgram func(string) error
 
 	queue chan string
 
@@ -180,6 +186,7 @@ func NewService(options Options) (*Service, error) {
 		logf:          options.Logf,
 		onFinished:    options.OnFinished,
 		recordFacts:   options.RecordFacts,
+		verifyProgram: options.VerifyProgram,
 		facts:         map[string]binding.ExecutableFact{},
 		queue:         make(chan string, depth),
 		mirrors:       map[string]io.Writer{},
@@ -927,6 +934,7 @@ func (s *Service) execute(id string) {
 		mirror:     mirror,
 		lookupEnv:  s.lookupEnv,
 		maxTimeout: s.maxTimeout,
+		verify:     s.verifyProgram,
 		onStarted: func(pid int, command *CommandPreview) error {
 			j.Command = command
 			j.Owner = Owner{PID: os.Getpid()}

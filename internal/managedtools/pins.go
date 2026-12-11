@@ -1,0 +1,104 @@
+package managedtools
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// A toolchain installation records, per file, the SHA-256 the verified
+// archive's own list gave it (AUCOM #58). The archive was checked against the
+// release manifest and GitHub when it was installed; this is the same identity
+// asked again of the files that are about to be run, because a program that
+// prints the right banner need not be the program that was installed.
+
+// InstalledFile is one file of a toolchain installation, relative to its root.
+type InstalledFile struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+}
+
+// VerifyFiles is whether every file of a toolchain installation is still the
+// one its archive listed. The Companion's own bundle (Members) is checked by
+// the self-update that writes it.
+func VerifyFiles(record InstallRecord) error {
+	if record.Tool == Companion {
+		return nil
+	}
+	if len(record.Files) == 0 {
+		return fmt.Errorf("managedtools: the installation in %s keeps no record of its files (an earlier Companion made it), so they cannot be checked; install it again", record.Dir)
+	}
+	listed := make(map[string]bool, len(record.Files))
+	for _, file := range record.Files {
+		path := filepath.Join(record.Dir, filepath.FromSlash(file.Path))
+		if !within(record.Dir, path) {
+			return fmt.Errorf("managedtools: the record in %s lists %q, which is outside it", record.Dir, file.Path)
+		}
+		listed[path] = true
+		info, err := os.Lstat(path)
+		if os.IsNotExist(err) {
+			return fmt.Errorf("managedtools: %s is not there; install the toolchain again", path)
+		}
+		if err != nil {
+			return err
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("managedtools: %s is not a regular file; install the toolchain again", path)
+		}
+		actual, err := fileSHA256(path)
+		if err != nil {
+			return err
+		}
+		if actual != file.SHA256 {
+			return fmt.Errorf("managedtools: %s is not the file release %s installed (SHA-256 differs); install the toolchain again", path, record.Version)
+		}
+	}
+	for name, program := range record.Programs {
+		if !listed[filepath.Clean(program)] {
+			return fmt.Errorf("managedtools: the record in %s gives no digest for %s; install the toolchain again", record.Dir, name)
+		}
+	}
+	return nil
+}
+
+// intact is whether an installation can still be read and run.
+func intact(ref InstallRef) bool {
+	record, err := ReadInstall(ref.Dir)
+	return err == nil && VerifyFiles(record) == nil
+}
+
+// VerifyProgram is what is asked before any program is run. A program inside a
+// toolchain installation — one this tools folder holds, or one found by the
+// record above it, as in a folder an earlier copy used — must belong to an
+// installation whose files all still match. Any other program is a person's
+// own and is not this package's to judge.
+func VerifyProgram(toolsRoot, program string) error {
+	program, err := filepath.Abs(program)
+	if err != nil {
+		return err
+	}
+	// <installation>/bin/qbsp or <installation>/q3map2: the record is at most
+	// a few folders up.
+	for dir, up := filepath.Dir(program), 0; up < 3; dir, up = filepath.Dir(dir), up+1 {
+		if record, err := ReadInstall(dir); err == nil {
+			return VerifyFiles(record)
+		}
+	}
+	if toolsRoot == "" {
+		return nil
+	}
+	for _, id := range []ToolID{EricW, Q3Map2} {
+		folder := filepath.Join(toolsRoot, string(id))
+		relative, err := filepath.Rel(folder, program)
+		if err != nil || relative == "." || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+			continue
+		}
+		install, _, _ := strings.Cut(relative, string(filepath.Separator))
+		if _, err := ReadInstall(filepath.Join(folder, install)); err != nil {
+			return fmt.Errorf("managedtools: %s is in the tools folder and its installation cannot be checked: %w", program, err)
+		}
+		return fmt.Errorf("managedtools: %s is in an installation but is not one of its files", program)
+	}
+	return nil
+}

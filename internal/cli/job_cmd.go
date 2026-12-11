@@ -14,6 +14,7 @@ import (
 	"github.com/auto-pigeon/auto-pigeon-companion/internal/config"
 	"github.com/auto-pigeon/auto-pigeon-companion/internal/incident"
 	"github.com/auto-pigeon/auto-pigeon-companion/internal/job"
+	"github.com/auto-pigeon/auto-pigeon-companion/internal/managedtools"
 	"github.com/auto-pigeon/auto-pigeon-companion/internal/profile"
 	"github.com/auto-pigeon/auto-pigeon-companion/internal/retiredprofile"
 )
@@ -204,6 +205,15 @@ func openJobs(ctx context.Context, env *Env, started bool, logf func(string, ...
 		// the binding it belongs to (NEW_323D).
 		RecordFacts: func(profileID string, facts map[string]binding.ExecutableFact) error {
 			return binding.RecordFacts(bindingsPath, profileID, facts)
+		},
+		// A managed compiler runs only while its files are the ones its
+		// release listed (AUCOM #58).
+		VerifyProgram: func(path string) error {
+			root, err := settings.Tools()
+			if err != nil {
+				return err
+			}
+			return managedtools.VerifyProgram(root, path)
 		},
 	})
 	if err != nil {

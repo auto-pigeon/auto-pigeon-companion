@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -248,6 +249,11 @@ func (m *Manager) repairReason(tool Tool, ts *ToolState) string {
 		if active, err := tool.Version(ts.Active.Version); err == nil && active.Compare(baseline) < 0 {
 			return fmt.Sprintf("%s %s is older than %s, the oldest release this Companion was qualified with",
 				tool.Title, ts.Active.Version, tool.Baseline)
+		}
+	}
+	if record, err := ReadInstall(ts.Active.Dir); err == nil {
+		if altered := VerifyFiles(record); altered != nil {
+			return strings.TrimPrefix(altered.Error(), "managedtools: ")
 		}
 	}
 	if probe := m.opts.Probes[tool.ID]; probe != nil {
