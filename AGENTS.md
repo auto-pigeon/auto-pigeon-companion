@@ -175,6 +175,7 @@ These are unconditional. Everything else is routed.
   exact next action. **Never leave a repository dirty** (HITL 2026-11-17): `run-queue.sh` fails a
   dirty tree, so commit every leftover file (one you did not make in its own commit) or
   `.gitignore` it.
+- <!-- emulation-policy-route/1 --> Emulation is forbidden unless Andrea (HITL) explicitly authorizes that specific operation during execution of this prompt. If no approved native route exists, use a verified existing artifact, cross-compile without running target programs where appropriate, or record the step blocked. Detail, the guards and the native routes: `auto-pigeon-tools/docs/agent/aut.emulation-policy.md`.
 - <!-- github-issue-policy/1 --> **Deferred work is a GitHub Issue, never a backlog line** (HITL,
   `NEW_397`). For each newly found unit of work this task cannot finish, search the owning
   repository's open AND closed issues for a duplicate, then create or update an issue in the
