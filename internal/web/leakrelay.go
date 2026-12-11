@@ -294,6 +294,12 @@ func (s *Server) writeLeakReturn(buildID string, record leakReturn) error {
 	if err != nil {
 		return err
 	}
+	return writeLeakReturnFile(path, raw)
+}
+
+// writeLeakReturnFile replaces the return record, which the page may be
+// reading at that moment.
+func writeLeakReturnFile(path string, raw []byte) error {
 	return os.WriteFile(path, raw, 0o600)
 }
 
