@@ -15,6 +15,7 @@ import (
 
 	"github.com/auto-pigeon/auto-pigeon-companion/internal/aub"
 	"github.com/auto-pigeon/auto-pigeon-companion/internal/build"
+	"github.com/auto-pigeon/auto-pigeon-companion/internal/fsshare"
 	"github.com/auto-pigeon/auto-pigeon-companion/internal/job"
 	"github.com/auto-pigeon/auto-pigeon-companion/internal/leakintent"
 )
@@ -270,7 +271,7 @@ func (s *Server) readLeakReturn(buildID string) (*leakReturn, error) {
 	if err != nil {
 		return nil, err
 	}
-	raw, err := os.ReadFile(path)
+	raw, err := fsshare.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}
@@ -298,9 +299,22 @@ func (s *Server) writeLeakReturn(buildID string, record leakReturn) error {
 }
 
 // writeLeakReturnFile replaces the return record, which the page may be
-// reading at that moment.
+// reading at that moment, so the new record is written beside it and renamed
+// over it: truncating it in place let a reader see part of one (#60).
 func writeLeakReturnFile(path string, raw []byte) error {
-	return os.WriteFile(path, raw, 0o600)
+	temp, err := os.CreateTemp(filepath.Dir(path), ".write-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temp.Name()) // No-op after the rename.
+	_, err = temp.Write(raw)
+	if closeErr := temp.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	return fsshare.Replace(temp.Name(), path)
 }
 
 // deliverLeakResult returns a finished build's result to the editor and
