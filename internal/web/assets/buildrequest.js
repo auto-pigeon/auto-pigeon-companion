@@ -239,6 +239,9 @@
     for (const id of [...cards.keys()]) resolve(id, false);
   }
 
+  const statusRead = () => window.AUCOM.status ? Promise.resolve()
+    : new Promise((resolve) => document.addEventListener("aucom:status", () => resolve(), { once: true }));
+
   // review takes one request into Build & Run. It starts nothing: the form
   // checks the choices by itself, and the person presses the button. A request
   // that was in the form stays pending on its own card. The form shows its
@@ -247,6 +250,10 @@
   // `person` is false when the request opens by itself: then it never takes
   // the form from a leak test that got there first.
   async function review(id, person = true) {
+    // The form reads who is signed in. This watch starts with the page, before
+    // that is known; a form opened then took itself for signed out, turned to a
+    // local file and dismissed the request (#59).
+    await statusRead();
     const card = cards.get(id);
     if (!card?.details?.ok || !sameRequest(card.details.body, card.request) || !card.details.body.revision_id) return;
     if (!person && leakHolds()) { render(); return; }
