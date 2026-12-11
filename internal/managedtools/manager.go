@@ -114,6 +114,11 @@ const (
 
 // Manager is the one coordinator of managed tools in a process.
 type Manager struct {
+	// verified remembers the last file check of each installation for the
+	// status (pins.go), under its own lock: the status holds mu.
+	verifiedMu sync.Mutex
+	verified   map[string]verification
+
 	opts      Options
 	installer installer
 	session   string

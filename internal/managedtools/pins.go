@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // A toolchain installation records, per file, the SHA-256 the verified
@@ -60,6 +61,45 @@ func VerifyFiles(record InstallRecord) error {
 		}
 	}
 	return nil
+}
+
+// verifiedFor is how long the status takes an unchanged-looking installation's
+// last answer for the present one.
+const verifiedFor = time.Minute
+
+type verification struct {
+	seen string
+	at   time.Time
+	err  error
+}
+
+// verifyForStatus is [VerifyFiles] for the status and the coordinator, which
+// ask every few seconds: the files are hashed again when one's size, mode or
+// modification time differs, and at least once a minute. What is about to be
+// run is never asked here — [VerifyProgram] hashes every time.
+func (m *Manager) verifyForStatus(record InstallRecord) error {
+	var seen strings.Builder
+	for _, file := range record.Files {
+		info, err := os.Lstat(filepath.Join(record.Dir, filepath.FromSlash(file.Path)))
+		if err != nil {
+			seen.WriteString("gone;")
+			continue
+		}
+		fmt.Fprintf(&seen, "%d %s %d;", info.Size(), info.Mode(), info.ModTime().UnixNano())
+	}
+	key := record.Dir + "\x00" + fmt.Sprint(len(record.Files))
+	now := m.now()
+	m.verifiedMu.Lock()
+	defer m.verifiedMu.Unlock()
+	if last, ok := m.verified[key]; ok && last.seen == seen.String() && now.Sub(last.at) < verifiedFor {
+		return last.err
+	}
+	err := VerifyFiles(record)
+	if m.verified == nil {
+		m.verified = map[string]verification{}
+	}
+	m.verified[key] = verification{seen: seen.String(), at: now, err: err}
+	return err
 }
 
 // intact is whether an installation can still be read and run.

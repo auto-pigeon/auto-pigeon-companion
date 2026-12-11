@@ -252,7 +252,7 @@ func (m *Manager) repairReason(tool Tool, ts *ToolState) string {
 		}
 	}
 	if record, err := ReadInstall(ts.Active.Dir); err == nil {
-		if altered := VerifyFiles(record); altered != nil {
+		if altered := m.verifyForStatus(record); altered != nil {
 			return strings.TrimPrefix(altered.Error(), "managedtools: ")
 		}
 	}
