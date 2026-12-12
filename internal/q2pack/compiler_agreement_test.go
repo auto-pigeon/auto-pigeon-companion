@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -207,6 +208,9 @@ func TestATextureOnlyInAModArchiveIsReportedAsAnUnsupportedInput(t *testing.T) {
 func TestAnUnreadableCopyIsNotCalledEquivalent(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root reads a file whatever its mode")
+	}
+	if runtime.GOOS == "windows" {
+		t.Skip("a Windows mode bit cannot deny a read; the truncated-WAL rows of the matrix cover an unreadable copy there")
 	}
 	w := newWorld(t, "aut/probe")
 	path := filepath.Join(w.content, filepath.FromSlash(probe))
