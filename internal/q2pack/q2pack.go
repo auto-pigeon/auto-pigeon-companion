@@ -795,17 +795,17 @@ func compilerAgreement(resolved q2deps.Resolved, content, base *q2deps.Index) *P
 	runtimeDigest, err := q2deps.DigestOf(runtime)
 	if err != nil {
 		return &Problem{Code: CodeEngineCompilerUnreadable, Path: path, Message: fmt.Sprintf(
-			"%s: the copy the game loads (%s) cannot be read, so it cannot be told whether it is the one qbsp read", path, describe(runtime))}
+			"%s: the copy the game loads (%s) cannot be read, so it cannot be told whether it is the one qbsp read", path, describeIn(runtime, content, base))}
 	}
 	pick := q2deps.CompilerPickOf(path, content, base)
 	switch {
 	case pick.Unmeasured != "":
 		return &Problem{Code: CodeEngineCompilerUnknown, Path: path, Acceptable: true, Message: fmt.Sprintf(
-			"%s: which copy qbsp read cannot be told: %s. The game loads %s (%s)", path, pick.Unmeasured, describe(runtime), shortDigest(runtimeDigest))}
+			"%s: which copy qbsp read cannot be told: %s. The game loads %s (%s)", path, pick.Unmeasured, describeIn(runtime, content, base), shortDigest(runtimeDigest))}
 	case !pick.Found:
 		return &Problem{Code: CodeEngineCompilerDiffer, Path: path, Acceptable: true, Message: fmt.Sprintf(
 			"%s: qbsp found no copy to read, so the map was compiled with default surface values, and the game loads %s (%s)",
-			path, describe(runtime), shortDigest(runtimeDigest))}
+			path, describeIn(runtime, content, base), shortDigest(runtimeDigest))}
 	case !q2deps.ReadableWAL(pick.Location) || !q2deps.ReadableWAL(runtime):
 		bad := pick.Location
 		if q2deps.ReadableWAL(bad) {
@@ -813,19 +813,19 @@ func compilerAgreement(resolved q2deps.Resolved, content, base *q2deps.Index) *P
 		}
 		return &Problem{Code: CodeEngineCompilerUnreadable, Path: path, Message: fmt.Sprintf(
 			"%s: the copy %s is %d bytes, shorter than a texture's header, so qbsp took default surface values from it and the game would load a broken file",
-			path, describe(bad), bad.Size)}
+			path, describeIn(bad, content, base), bad.Size)}
 	}
 	compilerDigest, err := q2deps.DigestOf(pick.Location)
 	if err != nil {
 		return &Problem{Code: CodeEngineCompilerUnreadable, Path: path, Message: fmt.Sprintf(
-			"%s: the copy qbsp read (%s) cannot be read again", path, describe(pick.Location))}
+			"%s: the copy qbsp read (%s) cannot be read again", path, describeIn(pick.Location, content, base))}
 	}
 	if compilerDigest == runtimeDigest {
 		return nil
 	}
 	return &Problem{Code: CodeEngineCompilerDiffer, Path: path, Acceptable: true, Message: fmt.Sprintf(
 		"%s: qbsp read %s (%s) but the game loads %s (%s); the surface values and size the map was compiled with are not those of the texture drawn. Give both one copy, or accept it with a reason",
-		path, describe(pick.Location), shortDigest(compilerDigest), describe(runtime), shortDigest(runtimeDigest))}
+		path, describeIn(pick.Location, content, base), shortDigest(compilerDigest), describeIn(runtime, content, base), shortDigest(runtimeDigest))}
 }
 
 func shortDigest(digest string) string {
@@ -834,4 +834,24 @@ func shortDigest(digest string) string {
 		digest = digest[:12]
 	}
 	return "sha256 " + digest
+}
+
+// describeIn is describe, with the folder the copy is in: which of the two
+// folders, never a path on this machine.
+func describeIn(location q2deps.Location, content, base *q2deps.Index) string {
+	holder := location.File
+	if location.Origin == q2deps.Archived {
+		holder = location.ArchiveFile
+	}
+	folder := "a folder"
+	for _, candidate := range []struct {
+		name  string
+		index *q2deps.Index
+	}{{"your content folder", content}, {"the base game", base}} {
+		if candidate.index != nil && strings.HasPrefix(holder, candidate.index.Root+string(filepath.Separator)) {
+			folder = candidate.name
+			break
+		}
+	}
+	return describe(location) + " in " + folder
 }

@@ -193,11 +193,11 @@ func TestATextureOnlyInAModArchiveIsReportedAsAnUnsupportedInput(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	plan, err := Prepare(Request{Manifest: w.manifest})
+	plan, err := Prepare(Request{Manifest: w.manifest, Grants: []Grant{{Basis: BasisOwnWork, Loose: true}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(plan.Problems) != 1 || plan.Problems[0].Code != "missing" ||
+	if len(plan.Problems) != 1 || plan.Problems[0].Code != "missing" || plan.Problems[0].Path != probe ||
 		!strings.Contains(plan.Problems[0].Message, "only inside pak0.pak of your content folder") {
 		t.Fatalf("a texture only in a content archive: %v", plan.Problems)
 	}
