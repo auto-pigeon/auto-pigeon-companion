@@ -388,8 +388,14 @@ func Prepare(request Request) (*Plan, error) {
 			file.Disposition = MissingFile
 			file.Reason = "neither your content folder nor the base game has " + strings.Join(resolved.Paths, " or ")
 			plan.NotCarried = append(plan.NotCarried, resolved.Paths[0])
-			plan.Problems = append(plan.Problems, Problem{Code: "missing", Path: resolved.Paths[0], Acceptable: true,
-				Message: fmt.Sprintf("%s (%s, %s) is in neither your content folder nor the base game", resolved.Paths[0], resolved.Kind, resolved.From)})
+			message := fmt.Sprintf("%s (%s, %s) is in neither your content folder nor the base game", resolved.Paths[0], resolved.Kind, resolved.From)
+			if held, inArchive := content.Find(resolved.Paths[0]); inArchive && held.Origin == q2deps.Archived {
+				// qbsp reads a mod folder's archive, and this review does not:
+				// say that exact input, so the file is not taken for absent.
+				message = fmt.Sprintf("%s (%s, %s) is only inside %s of your content folder: qbsp reads an archive there, but a package does not carry or open one, so extract it as a loose file in your content folder",
+					resolved.Paths[0], resolved.Kind, resolved.From, held.Archive)
+			}
+			plan.Problems = append(plan.Problems, Problem{Code: "missing", Path: resolved.Paths[0], Acceptable: true, Message: message})
 		case q2deps.FromContent:
 			loose.RuntimeFiles++
 			grant := grantFor(grants, resolved.Location.Path)
@@ -430,6 +436,11 @@ func Prepare(request Request) (*Plan, error) {
 				}
 				plan.Problems = append(plan.Problems, Problem{Code: code, Path: resolved.Location.Path, Acceptable: true,
 					Message: fmt.Sprintf("%s is only in your content folder, and %s", resolved.Location.Path, file.Reason)})
+			}
+		}
+		if resolved.Kind == q2deps.KindTexture && (resolved.Where == q2deps.FromContent || resolved.Where == q2deps.FromBase) {
+			if problem := compilerAgreement(resolved, content, base); problem != nil {
+				plan.Problems = append(plan.Problems, *problem)
 			}
 		}
 		if resolved.Kind == q2deps.KindSky && resolved.Where == q2deps.FromContent && len(resolved.Also) == 0 {
@@ -758,4 +769,69 @@ func hashFile(path string) (string, int64, error) {
 		return "", 0, fmt.Errorf("q2pack: reading %s: %w", filepath.Base(path), err)
 	}
 	return "sha256:" + hex.EncodeToString(hash.Sum(nil)), size, nil
+}
+
+// Codes of the problems that say the compiler and the installed game would not
+// read the same bytes of a texture (auto-pigeon-editor #45).
+const (
+	// CodeEngineCompilerDiffer: qbsp read one copy and the installed game
+	// loads another. A written reason accepts it.
+	CodeEngineCompilerDiffer = "engine_compiler_differ"
+	// CodeEngineCompilerUnknown: which copy qbsp read cannot be named from
+	// what was measured. A written reason accepts it.
+	CodeEngineCompilerUnknown = "engine_compiler_unknown"
+	// CodeEngineCompilerUnreadable: a copy cannot be read or is too short to
+	// carry surface values. A reason does not accept a broken file.
+	CodeEngineCompilerUnreadable = "engine_compiler_unreadable"
+)
+
+// compilerAgreement is nil when qbsp read, of one texture, the bytes the
+// installed game loads, and otherwise the problem that says what differs.
+// Two copies existing is no reason: an override both sides agree on is the
+// ordinary case, and only the bytes of the copy each side picks are compared.
+func compilerAgreement(resolved q2deps.Resolved, content, base *q2deps.Index) *Problem {
+	path := resolved.Paths[0]
+	runtime := resolved.Location
+	runtimeDigest, err := q2deps.DigestOf(runtime)
+	if err != nil {
+		return &Problem{Code: CodeEngineCompilerUnreadable, Path: path, Message: fmt.Sprintf(
+			"%s: the copy the game loads (%s) cannot be read, so it cannot be told whether it is the one qbsp read", path, describe(runtime))}
+	}
+	pick := q2deps.CompilerPickOf(path, content, base)
+	switch {
+	case pick.Unmeasured != "":
+		return &Problem{Code: CodeEngineCompilerUnknown, Path: path, Acceptable: true, Message: fmt.Sprintf(
+			"%s: which copy qbsp read cannot be told: %s. The game loads %s (%s)", path, pick.Unmeasured, describe(runtime), shortDigest(runtimeDigest))}
+	case !pick.Found:
+		return &Problem{Code: CodeEngineCompilerDiffer, Path: path, Acceptable: true, Message: fmt.Sprintf(
+			"%s: qbsp found no copy to read, so the map was compiled with default surface values, and the game loads %s (%s)",
+			path, describe(runtime), shortDigest(runtimeDigest))}
+	case !q2deps.ReadableWAL(pick.Location) || !q2deps.ReadableWAL(runtime):
+		bad := pick.Location
+		if q2deps.ReadableWAL(bad) {
+			bad = runtime
+		}
+		return &Problem{Code: CodeEngineCompilerUnreadable, Path: path, Message: fmt.Sprintf(
+			"%s: the copy %s is %d bytes, shorter than a texture's header, so qbsp took default surface values from it and the game would load a broken file",
+			path, describe(bad), bad.Size)}
+	}
+	compilerDigest, err := q2deps.DigestOf(pick.Location)
+	if err != nil {
+		return &Problem{Code: CodeEngineCompilerUnreadable, Path: path, Message: fmt.Sprintf(
+			"%s: the copy qbsp read (%s) cannot be read again", path, describe(pick.Location))}
+	}
+	if compilerDigest == runtimeDigest {
+		return nil
+	}
+	return &Problem{Code: CodeEngineCompilerDiffer, Path: path, Acceptable: true, Message: fmt.Sprintf(
+		"%s: qbsp read %s (%s) but the game loads %s (%s); the surface values and size the map was compiled with are not those of the texture drawn. Give both one copy, or accept it with a reason",
+		path, describe(pick.Location), shortDigest(compilerDigest), describe(runtime), shortDigest(runtimeDigest))}
+}
+
+func shortDigest(digest string) string {
+	digest = strings.TrimPrefix(digest, "sha256:")
+	if len(digest) > 12 {
+		digest = digest[:12]
+	}
+	return "sha256 " + digest
 }

@@ -17,7 +17,7 @@ import (
 // 1.4599, which agreed with each other in every row, with no `-filepriority`.
 // Neither is asked here; this test pins only this package's own choice, so a
 // change to it is seen. Whether packaging refuses a map whose compiler copy
-// differs is undecided (#45).
+// differs is `internal/q2pack`'s (#45, option A), tested there beside this.
 func TestWhichCopyOfOneTextureNameAPackageTakes(t *testing.T) {
 	const name = "textures/aut/probe.wal"
 	const anyCopy = -1

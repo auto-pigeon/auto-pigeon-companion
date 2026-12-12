@@ -383,8 +383,13 @@ func TestTwoCopiesOfOneTextureNameInAPackage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if slicesContains(memberPaths(plan), texture) || len(plan.Problems) != 0 || len(plan.NotCarried) != 0 {
-		t.Errorf("two base-game copies (#45, undecided): members %v, problems %v, not carried %v",
+	// Two copies in the base game, the loose one qbsp read and the PAK one
+	// the engine loads: nothing is packaged, and the package is held until a
+	// written reason accepts that the two differ (#45, option A).
+	if slicesContains(memberPaths(plan), texture) || len(plan.NotCarried) != 0 ||
+		len(plan.Problems) != 1 || plan.Problems[0].Code != CodeEngineCompilerDiffer || !plan.Problems[0].Acceptable ||
+		plan.Blocked(false) == nil || plan.Blocked(true) != nil {
+		t.Errorf("two base-game copies (#45): members %v, problems %v, not carried %v",
 			memberPaths(plan), plan.Problems, plan.NotCarried)
 	}
 }

@@ -1468,7 +1468,17 @@ the loose files of your content folder, or for one path:
 | `--accept-missing --reason "<text>"` | write the archive although an engine needs something it will not carry |
 
 `create` refuses (`package_held`) while any file an engine needs is unresolved,
-denied or missing:
+denied or missing. For a Quake II map it also refuses when the compiler and the
+installed game would read **different bytes** of one texture: qbsp reads loose
+files before archives and takes the last of two ordinary `.pak` files by name, where
+the game takes the first, so a base folder that holds one texture both loose and
+inside `pak0.pak` with different bytes was compiled against one and would draw
+the other. The problem is `engine_compiler_differ` (or `engine_compiler_unknown`,
+for an arrangement whose compiler outcome is not known; `--accept-missing --reason
+"<text>"` accepts either in writing) and names the texture and both copies, never
+a path on this machine. A file that cannot be read, or is shorter than a texture
+header, is `engine_compiler_unreadable` and is not accepted. Two copies that are the
+same bytes, and a mod folder's loose file over the base game's, are not a problem.
 
 ```console
 $ companion package map create --build 20261001T132051Z-07597814 \

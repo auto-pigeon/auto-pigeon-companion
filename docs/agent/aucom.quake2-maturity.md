@@ -153,12 +153,11 @@ a convenience.
   the export digests, plus the export's `LICENSES.md` as
   `docs/<map>/aub-licenses.md`. A compile that misses a carried texture fails.
   The Build page builds a local file and is unchanged.
-- **Which copy of a texture name wins is NOT decided (auto-pigeon-editor #45).** Yamagi reads each
+- **Which copy of a texture name wins: decided (auto-pigeon-editor #45, Andrea: option A, NEW_1136).** `q2pack` models qbsp's lookup (`q2deps.CompilerPickOf`: exact spelling, loose before archives, mod before base, `pak<N>` from the highest after the other archives taken last by name) and compares the BYTES of the copy it reads with the copy the installed game loads; a difference is `engine_compiler_differ`, an arrangement not measured is `engine_compiler_unknown` (both accepted by a written reason), a copy that cannot be read or is shorter than a WAL header is `engine_compiler_unreadable` (never accepted). Two copies existing is no fault: `TestTheCompilerAndTheInstalledGameMustReadTheSameTextureBytes` carries the same-digest controls. The argv stays without `-filepriority`. What follows is the measurement that decided it. Yamagi reads each
   directory's PAKs before its loose files, mod before base; qbsp reads every loose file before any PAK, and no
   `-filepriority` reproduces the engine. Measured again on 1.4556, 1.4578, 1.4582 and 1.4587 (identical;
   NEW_1070): the profile's default argv is right for the usual mod-loose-over-base-PAK case, `archive` is wrong
-  there. `TestTheQuake2CompilePassesFilepriorityOnlyWhenAStageSetsIt` pins the argv; changing it, or making
-  `q2pack` refuse a differing name, waits for HITL's choice among the options in the issue.
+  there. `TestTheQuake2CompilePassesFilepriorityOnlyWhenAStageSetsIt` pins the argv; changing it waits for HITL.
   Measured with the package side too (NEW_1087, 1.4556 and 1.4599): a rule that compares copies cannot only
   reorder folders. qbsp also takes the other copy where two non-`pak<N>` archives hold the name (engine the
   first by name, qbsp the last), and for a map that asks another letter case than the file's it finds nothing and

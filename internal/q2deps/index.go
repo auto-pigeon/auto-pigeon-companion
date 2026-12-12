@@ -31,6 +31,10 @@ type Location struct {
 	// Archive is the archive's name in the folder, for Archived.
 	Archive string `json:"archive,omitempty"`
 	Size    int64  `json:"size"`
+	// ArchiveFile and Offset say where an archive member's bytes are on this
+	// machine, so a copy can be read and compared (#45); neither is output.
+	ArchiveFile string `json:"-"`
+	Offset      int64  `json:"-"`
 }
 
 // Index is what one game folder holds, the way Quake II's filesystem reads it.
@@ -44,7 +48,11 @@ type Index struct {
 	loose    map[string]Location   // by exact virtual path
 	folded   map[string][]Location // every spelling on disk, by Unicode lower-cased virtual path
 	archived map[string]Location   // by ASCII lower-cased member path; the first archive in engine order wins
-	files    int
+	// everyRecord holds every record of a member path in every archive, in
+	// the engine's archive order, so the compiler's own pick can be modelled
+	// beside the engine's (CompilerPick) and a name held twice is seen.
+	everyRecord map[string][]Location
+	files       int
 	// stat is how this machine answers an open of a path: os.Stat. A test
 	// replaces it to ask what a case-insensitive filesystem would answer.
 	stat func(string) (os.FileInfo, error)
@@ -66,7 +74,7 @@ const maxIndexFiles = 250000
 // below the top of the folder is a file like any other, and is not opened.
 func IndexDir(root string) (*Index, error) {
 	index := &Index{Root: root, loose: map[string]Location{}, folded: map[string][]Location{},
-		archived: map[string]Location{}, stat: os.Stat}
+		archived: map[string]Location{}, everyRecord: map[string][]Location{}, stat: os.Stat}
 	info, err := os.Stat(root)
 	if err != nil {
 		return nil, fmt.Errorf("q2deps: reading %s: %w", root, err)
@@ -112,10 +120,13 @@ func IndexDir(root string) (*Index, error) {
 		}
 		for _, entry := range inspection.Entries {
 			key := engineLower(entry.Path)
+			record := Location{Path: entry.Path, Origin: Archived, Archive: name, Size: entry.Size,
+				ArchiveFile: filepath.Join(root, name), Offset: entry.Offset}
+			index.everyRecord[key] = append(index.everyRecord[key], record)
 			if _, taken := index.archived[key]; taken {
 				continue
 			}
-			index.archived[key] = Location{Path: entry.Path, Origin: Archived, Archive: name, Size: entry.Size}
+			index.archived[key] = record
 		}
 	}
 	return index, nil
@@ -174,6 +185,18 @@ func (i *Index) FindLoose(virtual string) (Location, bool) {
 		return location, true
 	}
 	return i.opens(engineLower(virtual))
+}
+
+// FindLooseExact is the loose file one exact spelling opens, and nothing else:
+// qbsp asks for the name the map gives it and does not try it lower-cased
+// (measured, NEW_1087), so a file that only the engine's second try finds is
+// not one it reads. A spelling the filesystem folds is still the filesystem's
+// answer, as for [Index.FindLoose].
+func (i *Index) FindLooseExact(virtual string) (Location, bool) {
+	if i == nil {
+		return Location{}, false
+	}
+	return i.opens(virtual)
 }
 
 // engineLower is a name lower-cased the way Yamagi 8.70 lower-cases one

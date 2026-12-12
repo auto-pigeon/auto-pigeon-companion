@@ -150,12 +150,16 @@ func (s *Server) playPlanPackage(record *playrun.Record) (playrun.InstallPlan, e
 // nobody said may travel is a choice made in the review, or file by file in
 // the build's package panel.
 func packageHeldRemedy(plan *q2pack.Plan, accepting bool, buildID string) string {
-	var missing, ungranted, other []string
+	var missing, ungranted, other, differing, broken []string
 	for _, problem := range plan.Problems {
 		if accepting && problem.Acceptable {
 			continue
 		}
 		switch problem.Code {
+		case q2pack.CodeEngineCompilerDiffer, q2pack.CodeEngineCompilerUnknown:
+			differing = append(differing, problem.Path)
+		case q2pack.CodeEngineCompilerUnreadable:
+			broken = append(broken, problem.Path)
 		case "missing":
 			missing = append(missing, problem.Path)
 		case "no_grant", "not_redistributable":
@@ -173,6 +177,15 @@ func packageHeldRemedy(plan *q2pack.Plan, accepting bool, buildID string) string
 		sentences = append(sentences, "Say whether "+strings.Join(ungranted, ", ")+" may travel with the map: "+
 			"start Build & Run again and answer “Your own files in the package” in the review, or open build "+
 			buildID+" under Build and use “Package and run this map” to decide file by file.")
+	}
+	if len(differing) > 0 {
+		sentences = append(sentences, "qbsp and the game would read different bytes of "+strings.Join(differing, ", ")+
+			": keep one copy of it, or the same bytes in both places, then build again; or accept the difference "+
+			"in writing in the review.")
+	}
+	if len(broken) > 0 {
+		sentences = append(sentences, "Replace or repair "+strings.Join(broken, ", ")+
+			" (a texture file that cannot be read or is shorter than its header), then build again.")
 	}
 	if len(other) > 0 {
 		sentences = append(sentences, "Change what the package plan names: "+strings.Join(other, "; ")+".")
