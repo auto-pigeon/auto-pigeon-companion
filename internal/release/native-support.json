@@ -47,6 +47,15 @@
       "verdict": "pass",
       "produced_at": "2026-09-08T10:52:59Z",
       "note": "AUT/AUCOM 231. Driven through the shipped acceptance/run-acceptance.sh on the development host with the pinned ericw-tools v0.18.1 build: 50 pass, 0 fail, 2 not_applicable \u2014 the URI registration this platform does not own on Windows or macOS, and an owned-game launch nobody supplied a game for."
+    },
+    {
+      "target": "linux/arm64",
+      "bundle_id": "linux-arm64-20261212T135609Z-ee63a213f1f6",
+      "digest": "f42162c9357c909195b611ab77f905a6148ff9d83e5dea173e094b5ea178ae97",
+      "companion_version": "1.504",
+      "verdict": "pass",
+      "produced_at": "2026-12-12T13:56:09Z",
+      "note": "posix kit: 48 pass, 0 fail, 1 not_applicable, 0 not_available, 0 skipped. program commit 4bdf79f909564198a112d788f943eb528e2d8846. NEW_1155 (AUT #11): run natively on a Raspberry Pi 4 Model B (aarch64, 64-bit Debian 13, kernel 6.18.50+rpt-rpi-v8), the unmodified acceptance/run-acceptance.sh of tag v1.504 against the published auto-pigeon-companion-1.504-linux-arm64.zip (sha256 d3c70c2f8ec8eac253ec788fa9daac36b7233eeb265d3f17a3120334f7723873), then imported with aucom-acceptance.sh matrix --bundle. No emulation."
     }
   ]
 }
