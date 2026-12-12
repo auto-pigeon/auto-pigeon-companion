@@ -364,11 +364,11 @@ $ companion tools status
 Build tools for linux-amd64 (beta channel), in /home/me/.local/share/auto-pigeon-companion/tools
   EricW tools (Auto-Pigeon build)    ready 1.4598
       auto-pigeon-ericw-v1.4598, 2.0.0-alpha11-112-ga93c2553+auto-pigeon.1.4598, sha256 9da177fe…
-  q3map2 (Auto-Pigeon build)         ready 2.5.17n-ap.3030
+  q3map2 (Auto-Pigeon build)         ready 2.5.17n-ap.3052
 $ companion tools check
 $ companion tools update                            # the sidebar's Update: everything, to the newest verified release
 EricW tools (Auto-Pigeon build): updating 1.4598 → 1.4599
-q3map2 (Auto-Pigeon build): up to date (2.5.17n-ap.3030)
+q3map2 (Auto-Pigeon build): up to date (2.5.17n-ap.3052)
 Auto-Pigeon Companion: updating 1.404 → 1.405
 Follow it with `companion tools status`.
 $ curl -fsS -X POST -H "X-AUCOM-Token: $token" "$api/api/v1/tools/update" | jq '.steps[] | {tool, action, from, to, detail}'
@@ -1295,7 +1295,7 @@ button): upstream's compiler plus fixes for thin walls and rods that lost their
 collision, faces beside a near-parallel face that were not drawn, a thin sliver
 that could fill a pipe's bore, and narrow real openings a slot 0.125 wide through
 a wall that upstream reports sealed. It is written for **release
-2.5.17n-ap.3030**, and its description lists what that release was measured to
+2.5.17n-ap.3052**, and its description lists what that release was measured to
 do and not to do. Fetch the archive for your platform, check it
 against the `SHA256SUMS` beside it, unpack it into a folder of its own, and
 choose the unpacked folder — the one that **contains** `bin/`, where `q3map2`
