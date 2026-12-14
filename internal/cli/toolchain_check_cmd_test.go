@@ -201,3 +201,36 @@ func TestTheCommandLineRefusesWhatThePageRefuses(t *testing.T) {
 		t.Errorf("toolchain check q3map2 (%d): %s", code, out)
 	}
 }
+
+// #64, the half that asks what the executors do: a built-in toolchain whose approval was
+// withdrawn still runs, through `build run` and through `job run`, because a built-in document
+// is approved by arrival (profile.Authorize). The test for the words that say so is
+// TestWithdrawingABuiltinSaysItStillRuns; this one pins the behaviour the words describe.
+func TestAWithdrawnBuiltinToolchainStillRunsThroughBuildAndJob(t *testing.T) {
+	env := acquireEnv(t)
+	dir := t.TempDir()
+	log := filepath.Join(dir, "invocations.log")
+	source := filepath.Join(dir, "room.map")
+	if err := os.WriteFile(source, []byte("{ \"classname\" \"worldspawn\" }\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	const banner = "2.0.0-alpha11-70-ge923cca3+auto-pigeon.1.4556"
+	bindCompat(t, env, compatPrograms(t, dir, log, map[string]string{
+		"qbsp": banner, "vis": banner, "light": banner, "bspinfo": banner, "bsputil": banner}))
+
+	if code, out, errOut := runCLI(t, env, "toolchain", "withdraw", ericwQ1, "--confirm"); code != 0 {
+		t.Fatalf("withdraw exited %d: %s%s", code, out, errOut)
+	}
+	code, out, errOut := runCLI(t, env, "build", "run", "--pipeline", "auto-pigeon.q1.leak-test", "--input", "source_map="+source, "--quiet")
+	if code != 0 {
+		t.Fatalf("build run of a withdrawn built-in exited %d: %s%s", code, out, errOut)
+	}
+	if ran := compiled(t, log); len(ran) == 0 {
+		t.Error("build run reported success but no program was started")
+	}
+	code, out, errOut = runCLI(t, env, "job", "run", "--profile", ericwQ1, "--action", "vis",
+		"--input", "bsp="+source, "--input", "prt="+source)
+	if strings.Contains(errOut, "not been reviewed") || strings.Contains(errOut, "has changed since it was approved") {
+		t.Errorf("job run of a withdrawn built-in was refused for want of an approval (%d): %s%s", code, out, errOut)
+	}
+}
