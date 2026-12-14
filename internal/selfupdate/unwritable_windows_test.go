@@ -27,12 +27,21 @@ func denyCreation(t *testing.T, dir string) {
 		}
 	})
 	// A capability check, as #25 asks: if the entry is not enforced on this host, say so and
-	// skip, rather than fail a product test for a fixture that did not take.
-	probe := filepath.Join(dir, "probe.tmp")
-	if f, err := os.Create(probe); err == nil {
+	// skip, rather than fail a product test for a fixture that did not take. BOTH creations are
+	// probed. Measured on Windows 11 as an elevated administrator (NEW_1148): the entry stops a
+	// file being created but a folder can still be created in the same place, and Apply makes
+	// its update folder first, so a half-enforced entry would let the replacement succeed and
+	// this test would fail for a reason that is about the fixture and not the product.
+	probeFile := filepath.Join(dir, "probe.tmp")
+	if f, err := os.Create(probeFile); err == nil {
 		f.Close()
-		os.Remove(probe)
+		os.Remove(probeFile)
 		t.Skip("the access list does not stop file creation on this host")
+	}
+	probeDir := filepath.Join(dir, "probe-dir")
+	if err := os.Mkdir(probeDir, 0o700); err == nil {
+		os.Remove(probeDir)
+		t.Skip("the access list stops file creation but not folder creation on this host (an elevated administrator), so it cannot make the bundle folder unwritable")
 	}
 }
 
