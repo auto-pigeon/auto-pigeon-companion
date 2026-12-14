@@ -99,6 +99,8 @@ type firstRun struct {
 	// not the test's own: where the program was started from must not decide
 	// where its tools go (NEW_508C).
 	dir string
+	// serveLog is the first process's own output, kept for diagnose.
+	serveLog string
 }
 
 func newFirstRun(t *testing.T) *firstRun {
@@ -168,6 +170,7 @@ func (f *firstRun) serve(extra ...string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	f.serveLog = log.Name()
 	f.serving = exec.Command(program, "serve", "--managed-tools", "on", "--port", strconv.Itoa(port))
 	f.serving.Env = f.environment(extra...)
 	f.serving.Dir = f.dir

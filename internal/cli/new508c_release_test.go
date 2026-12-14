@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/auto-pigeon/auto-pigeon-companion/internal/managedtools"
 	mt "github.com/auto-pigeon/auto-pigeon-companion/internal/managedtools/managedtoolstest"
+	"github.com/auto-pigeon/auto-pigeon-companion/internal/selfupdate"
 )
 
 // NEW_508C, on the real `main` of a real unpacked release (the harness of
@@ -567,8 +569,7 @@ func TestASidebarUpdateWhoseNewCompanionDoesNotServeSaysSoAndKeepsTheOldOne(t *t
 		time.Sleep(500 * time.Millisecond)
 	}
 	if last.Outcome == "" || last.Outcome == "updated" || last.Outcome == "activated" {
-		updateLog, _ := os.ReadFile(filepath.Join(f.configDir(), SelfUpdateLogName))
-		t.Fatalf("no failure recorded for 1.901 with 1.900 running: %+v\n%s", last, updateLog)
+		t.Fatalf("no failure recorded for 1.901 with 1.900 running: %+v\n%s", last, f.diagnose())
 	}
 	t.Logf("the failed update: %+v", last)
 	if !browser {
@@ -608,4 +609,73 @@ func TestASidebarUpdateWhoseNewCompanionDoesNotServeSaysSoAndKeepsTheOldOne(t *t
 		}
 	}
 	t.Logf("the dialog's end: %+v", end)
+}
+
+// diagnose says what the update helper was doing when a wait ran out (#54): a Windows run once
+// failed after four minutes with an empty outcome and nothing else, so the log, the journal, the
+// first process's own output and the answer the page would have read are all in the failure.
+func (f *firstRun) diagnose() string {
+	var b strings.Builder
+	section := func(name string, raw []byte, err error) {
+		fmt.Fprintf(&b, "---- %s", name)
+		if err != nil {
+			fmt.Fprintf(&b, " (%v)", err)
+		}
+		b.WriteString("\n")
+		b.Write(raw)
+		if len(raw) > 0 && raw[len(raw)-1] != '\n' {
+			b.WriteString("\n")
+		}
+	}
+	raw, err := os.ReadFile(filepath.Join(f.configDir(), SelfUpdateLogName))
+	section(SelfUpdateLogName, raw, err)
+	raw, err = os.ReadFile(filepath.Join(f.bundle, selfupdate.DirName, "journal.json"))
+	section("update journal", raw, err)
+	if f.serveLog != "" {
+		raw, err = os.ReadFile(f.serveLog)
+		section("the first process's output", raw, err)
+	}
+	code, raw := f.api(http.MethodGet, "/api/v1/tools", "")
+	section(fmt.Sprintf("GET /api/v1/tools on %s answered %d", f.address, code), raw, nil)
+	if entries, err := os.ReadDir(f.bundle); err == nil {
+		b.WriteString("---- the bundle folder\n")
+		for _, entry := range entries {
+			fmt.Fprintf(&b, "%s\n", entry.Name())
+		}
+	}
+	return b.String()
+}
+
+// The failure message of a wait that ran out has to carry what the helper left behind (#54).
+func TestDiagnoseReportsTheLogTheJournalAndTheFirstProcess(t *testing.T) {
+	base := t.TempDir()
+	f := &firstRun{t: t, home: filepath.Join(base, "home"), bundle: filepath.Join(base, "bundle"), address: "127.0.0.1:1"}
+	for path, body := range map[string]string{
+		filepath.Join(f.configDir(), SelfUpdateLogName):             "installing 1.901 as this Companion closes",
+		filepath.Join(f.bundle, selfupdate.DirName, "journal.json"): `{"state":"activating"}`,
+		filepath.Join(base, "serve.log"):                            "stopped: installing the Companion's update",
+		filepath.Join(f.bundle, "companion"):                        "x",
+	} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.serveLog = filepath.Join(base, "serve.log")
+	got := f.diagnose()
+	for _, want := range []string{"installing 1.901 as this Companion closes", `"state":"activating"`,
+		"stopped: installing the Companion's update", "answered 0", "companion"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the diagnosis does not contain %q:\n%s", want, got)
+		}
+	}
+	// A missing file is named as missing, not left out.
+	if err := os.Remove(filepath.Join(f.bundle, selfupdate.DirName, "journal.json")); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.diagnose(); !strings.Contains(got, "---- update journal (") {
+		t.Errorf("a missing journal is not named:\n%s", got)
+	}
 }
