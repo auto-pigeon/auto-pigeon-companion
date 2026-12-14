@@ -376,3 +376,62 @@ func TestTheProfileUsageNamesTheApprovalCommands(t *testing.T) {
 		}
 	}
 }
+
+// A built-in document is approved by arrival, and withdrawing its approval
+// does not change that (TestABuiltinKeepsItsTrustAndNeedsNoGrant pins the
+// behaviour, and build run and job run both ask profile.Authorize). What was
+// wrong, found in the NEW_1148 rehearsal as #64, was the words: withdraw said
+// "It cannot run until it is approved again" about a tool that kept running.
+// This test pins the words to the behaviour, for the same built-in document.
+func TestWithdrawingABuiltinSaysItStillRuns(t *testing.T) {
+	env, _, _ := testEnv(t)
+
+	// Without --confirm: nothing is withdrawn, and the refusal is honest.
+	code, _, stderr := run(t, env, "toolchain", "withdraw", ericwQ1)
+	if code != 2 {
+		t.Fatalf("withdraw without --confirm exited %d, want 2", code)
+	}
+	for _, want := range []string{"is built in", "does not stop it running", "--confirm"} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("the refusal does not contain %q:\n%s", want, stderr)
+		}
+	}
+
+	// With --confirm: it says what is true.
+	code, stdout, stderr := run(t, env, "toolchain", "withdraw", ericwQ1, "--confirm")
+	if code != 0 {
+		t.Fatalf("withdraw --confirm exited %d: %s", code, stderr)
+	}
+	if strings.Contains(stdout, "cannot run") {
+		t.Errorf("withdrawing a built-in said it cannot run:\n%s", stdout)
+	}
+	if !strings.Contains(stdout, "still runs") || !strings.Contains(stdout, "built in") {
+		t.Errorf("the withdrawal does not say the built-in still runs:\n%s", stdout)
+	}
+
+	// And the state agrees with the words: the review still says approved by arrival.
+	_, review, _ := run(t, env, "toolchain", "grant", ericwQ1)
+	if !strings.Contains(review, "approved: it arrived with this build") {
+		t.Errorf("after the withdrawal the review no longer says the built-in is approved:\n%s", review)
+	}
+}
+
+// For a document that IS approved by a grant, the old words are still true and
+// are kept: a withdrawal stops it running.
+func TestWithdrawingAGrantedProfileStillSaysItCannotRun(t *testing.T) {
+	env, _, _ := testEnv(t)
+	digest := writeUngrantedFixture(t, env, "first-version")
+	if code, _, stderr := run(t, env, "profile", "grant", grantFixtureID, "--digest="+digest, "--approve"); code != 0 {
+		t.Fatalf("grant exited %d: %s", code, stderr)
+	}
+	code, stdout, stderr := run(t, env, "profile", "withdraw", grantFixtureID, "--confirm")
+	if code != 0 {
+		t.Fatalf("withdraw exited %d: %s", code, stderr)
+	}
+	if !strings.Contains(stdout, "cannot run until it is approved again") {
+		t.Errorf("withdrawing a granted profile no longer says it cannot run:\n%s", stdout)
+	}
+	if code, _, stderr := run(t, env, "job", "run", "--profile", grantFixtureID, "--action", "say"); code == 0 || !strings.Contains(stderr, "has not been reviewed yet") {
+		t.Errorf("the withdrawn profile ran or did not say why: exit %d\n%s", code, stderr)
+	}
+}

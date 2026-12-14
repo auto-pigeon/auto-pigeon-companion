@@ -151,6 +151,15 @@ func profileWithdraw(env *Env, args []string) int {
 		return fail(env, err)
 	}
 	if !*confirm {
+		if review, err := service.Review(id); err == nil && review.Authorized && review.Entry.Trust == profile.TrustBuiltin {
+			// A built-in document is approved by arrival, not by a grant, so
+			// there is nothing here that stops it running (#64).
+			fmt.Fprintf(env.Stderr,
+				"error: %s is built in: it was approved when you installed this build, so withdrawing does not stop it running.\n"+
+					"Add --confirm to remove any approval recorded for it anyway:\n"+
+					"  companion toolchain withdraw %s --confirm\n", id, id)
+			return 2
+		}
 		fmt.Fprintf(env.Stderr,
 			"error: withdrawing an approval stops %s running until it is approved again. Add --confirm:\n"+
 				"  companion toolchain withdraw %s --confirm\n", id, id)
@@ -163,8 +172,16 @@ func profileWithdraw(env *Env, args []string) int {
 	if *asJSON {
 		return printJSON(env, describeDecision(decision))
 	}
-	fmt.Fprintf(env.Stdout, "withdrew the approval for %s. It cannot run until it is approved again.\n",
-		decision.Entry.Profile.Metadata().ID)
+	if decision.Authorized {
+		// Only a built-in document can still be authorized with no grant, and
+		// saying "cannot run" about it was false: build run and job run both
+		// ask profile.Authorize, which lets a built-in through (#64).
+		fmt.Fprintf(env.Stdout, "removed any approval recorded for %s. It still runs: it is built in, approved when you installed this build.\n",
+			decision.Entry.Profile.Metadata().ID)
+	} else {
+		fmt.Fprintf(env.Stdout, "withdrew the approval for %s. It cannot run until it is approved again.\n",
+			decision.Entry.Profile.Metadata().ID)
+	}
 	// Said out loud, because it is the surprising half: a withdrawal is about
 	// the decision and not about the setup.
 	if len(decision.Binding.Executables) > 0 || len(decision.Binding.Roots) > 0 {
