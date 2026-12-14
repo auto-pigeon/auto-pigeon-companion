@@ -59,6 +59,15 @@
     },
     {
       "target": "windows/amd64",
+      "bundle_id": "windows-amd64-20261031T164842Z-824b99a1c38b",
+      "digest": "092d0721f88f3a5a8370b1af7bd7190b4457bf4e773078a4a6c01193b6b71514",
+      "companion_version": "1.352",
+      "verdict": "pass",
+      "produced_at": "2026-10-31T16:48:42Z",
+      "note": "powershell kit: 45 pass, 0 fail, 2 not_applicable, 0 not_available, 0 skipped. program commit 86a963bb6ad3ebda658f69d14dc74fac936d33be. HISTORICAL (NEW_368 session 3, AUT #11): the original bundle of the kit run by hand on a native x86-64 Windows 11 Pro machine against the published v1.352 program, recovered unchanged from that run's task folder and imported with aucom-acceptance.sh matrix --bundle. It is evidence for v1.352 only; it says nothing about any later release, and v1.352 shipped a repair without its wiring (fixed later). The current release's Windows evidence is the 1.504 entry."
+    },
+    {
+      "target": "windows/amd64",
       "bundle_id": "windows-amd64-20261214T123411Z-928da6fdac0f",
       "digest": "c15cef44aaa1f71d5feafb95d7e49d33354a30399a976f56c7deafbb30f1870c",
       "companion_version": "1.504",
