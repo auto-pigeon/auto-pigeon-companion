@@ -221,7 +221,8 @@ func TestAWithdrawnBuiltinToolchainStillRunsThroughBuildAndJob(t *testing.T) {
 	if code, out, errOut := runCLI(t, env, "toolchain", "withdraw", ericwQ1, "--confirm"); code != 0 {
 		t.Fatalf("withdraw exited %d: %s%s", code, out, errOut)
 	}
-	code, out, errOut := runCLI(t, env, "build", "run", "--pipeline", "auto-pigeon.q1.leak-test", "--input", "source_map="+source, "--quiet")
+	code, out, errOut := runCLI(t, env, "build", "run", "--pipeline", "auto-pigeon.q1.leak-test", "--input", "source_map="+source)
+	t.Logf("build run (%d): %s%s", code, out, errOut)
 	if code != 0 {
 		t.Fatalf("build run of a withdrawn built-in exited %d: %s%s", code, out, errOut)
 	}
