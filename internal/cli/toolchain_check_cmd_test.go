@@ -221,17 +221,18 @@ func TestAWithdrawnBuiltinToolchainStillRunsThroughBuildAndJob(t *testing.T) {
 	if code, out, errOut := runCLI(t, env, "toolchain", "withdraw", ericwQ1, "--confirm"); code != 0 {
 		t.Fatalf("withdraw exited %d: %s%s", code, out, errOut)
 	}
+	// The fixture qbsp writes no .bsp, so the build FAILS (output_missing) after the program ran:
+	// what is asserted is that approval was not what stopped it.
 	code, out, errOut := runCLI(t, env, "build", "run", "--pipeline", "auto-pigeon.q1.leak-test", "--input", "source_map="+source)
-	t.Logf("build run (%d): %s%s", code, out, errOut)
-	if code != 0 {
-		t.Fatalf("build run of a withdrawn built-in exited %d: %s%s", code, out, errOut)
+	if strings.Contains(out+errOut, "not been reviewed") || strings.Contains(out+errOut, "not approved") || strings.Contains(out+errOut, "has changed since it was approved") {
+		t.Errorf("build run of a withdrawn built-in was refused for want of an approval (%d): %s%s", code, out, errOut)
 	}
 	if ran := compiled(t, log); len(ran) == 0 {
-		t.Error("build run reported success but no program was started")
+		t.Errorf("build run did not start the program of a withdrawn built-in (%d): %s%s", code, out, errOut)
 	}
 	code, out, errOut = runCLI(t, env, "job", "run", "--profile", ericwQ1, "--action", "vis",
 		"--input", "bsp="+source, "--input", "prt="+source)
-	if strings.Contains(errOut, "not been reviewed") || strings.Contains(errOut, "has changed since it was approved") {
+	if strings.Contains(out+errOut, "not been reviewed") || strings.Contains(errOut, "has changed since it was approved") {
 		t.Errorf("job run of a withdrawn built-in was refused for want of an approval (%d): %s%s", code, out, errOut)
 	}
 }
