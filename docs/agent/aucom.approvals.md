@@ -56,6 +56,13 @@ prompt, because a prompt hangs automation, and a script that cannot approve a
 profile is a script that has to start the GUI server — which is the browser-only
 path this removed. Never add `--force`, `--yes`, or a flag that skips the review.
 
+**Withdrawing a built-in document takes back nothing, and says so.** A built-in
+document is approved by arrival (`profile.Authorize`), so `toolchain withdraw` of one
+removes at most a recorded grant and the tool keeps running through `build run` and
+`job run`. The words follow the behaviour, before and after `--confirm`
+(`TestWithdrawingABuiltinSaysItStillRuns`, #64); a granted profile keeps "cannot run
+until it is approved again" (`TestWithdrawingAGrantedProfileStillSaysItCannotRun`).
+
 **Binding is not approving, and a pipeline grants nothing to its tools.** Import
 writes a document; `acquire resolve --bind` and the setup form write where a
 program is; none of them writes a grant.
