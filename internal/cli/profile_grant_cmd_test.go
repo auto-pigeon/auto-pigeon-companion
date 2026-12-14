@@ -377,6 +377,10 @@ func TestTheProfileUsageNamesTheApprovalCommands(t *testing.T) {
 	}
 }
 
+// The built-in toolchain these two tests withdraw. toolchain_check_cmd_test.go has its own copy but is
+// !windows, and these tests run on every platform.
+const withdrawnBuiltinID = "auto-pigeon.ericw-tools.auto-pigeon-build.q1"
+
 // A built-in document is approved by arrival, and withdrawing its approval
 // does not change that (TestABuiltinKeepsItsTrustAndNeedsNoGrant pins the
 // behaviour, and build run and job run both ask profile.Authorize). What was
@@ -387,7 +391,7 @@ func TestWithdrawingABuiltinSaysItStillRuns(t *testing.T) {
 	env, _, _ := testEnv(t)
 
 	// Without --confirm: nothing is withdrawn, and the refusal is honest.
-	code, _, stderr := run(t, env, "toolchain", "withdraw", ericwQ1)
+	code, _, stderr := run(t, env, "toolchain", "withdraw", withdrawnBuiltinID)
 	if code != 2 {
 		t.Fatalf("withdraw without --confirm exited %d, want 2", code)
 	}
@@ -398,7 +402,7 @@ func TestWithdrawingABuiltinSaysItStillRuns(t *testing.T) {
 	}
 
 	// With --confirm: it says what is true.
-	code, stdout, stderr := run(t, env, "toolchain", "withdraw", ericwQ1, "--confirm")
+	code, stdout, stderr := run(t, env, "toolchain", "withdraw", withdrawnBuiltinID, "--confirm")
 	if code != 0 {
 		t.Fatalf("withdraw --confirm exited %d: %s", code, stderr)
 	}
@@ -410,7 +414,7 @@ func TestWithdrawingABuiltinSaysItStillRuns(t *testing.T) {
 	}
 
 	// And the state agrees with the words: the review still says approved by arrival.
-	_, review, _ := run(t, env, "toolchain", "grant", ericwQ1)
+	_, review, _ := run(t, env, "toolchain", "grant", withdrawnBuiltinID)
 	if !strings.Contains(review, "approved: it arrived with this build") {
 		t.Errorf("after the withdrawal the review no longer says the built-in is approved:\n%s", review)
 	}
