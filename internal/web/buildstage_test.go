@@ -122,6 +122,9 @@ const stageManifestSuffix = ".q3map-manifest.json"
 func stageMachine(t *testing.T) (*machine, *stageConverter) {
 	t.Helper()
 	m := newMachine(t)
+	// A build, unlike a preview, is refused until its toolchain is approved and
+	// bound (NEW_310).
+	m.approveAndBind("aucom.fixture.toolchain")
 	converter := newStageConverter()
 	m.server.runner = converter
 	return m, converter
