@@ -47,11 +47,16 @@ import (
 // is bounded; what is read never is. See logbuf.go for why that is the only
 // safe way round.
 
-// defaultTimeout bounds a job whose action declares no timeout of its own.
+// defaultTimeout bounds a TOOL job whose action declares no timeout of its own.
 //
 // An hour. Long enough for a real vis pass on a large map, short enough that a
 // tool that has hung does not hold a slot forever. An action that needs more
 // says so in the document, which is a number a user can see before approving.
+//
+// It is not the bound of a session. An engine action (a client, a game other
+// people join, a server) is a game somebody is playing, and a game played for
+// more than an hour is not a hung tool: see [execution.timeout] (NEW_1241,
+// AUCOM #8).
 const defaultTimeout = time.Hour
 
 // terminateGrace is how long a process tree gets between the polite signal and
@@ -94,6 +99,9 @@ type execution struct {
 	mirror     io.Writer
 	lookupEnv  func(string) (string, bool)
 	maxTimeout time.Duration
+	// toolTimeout replaces [defaultTimeout] when it is not zero. A seam for
+	// tests, which cannot wait an hour to show that a tool still expires.
+	toolTimeout time.Duration
 	// onStarted is called once the process exists, with its pid, so the job
 	// record moves to Running before anything is read.
 	onStarted func(pid int, command *CommandPreview) error
@@ -339,8 +347,9 @@ func (e *execution) run(ctx context.Context) outcome {
 func (e *execution) classify(reason stopReason, waitErr error, code int, exited bool) error {
 	switch reason {
 	case stopTimedOut:
+		bound, _ := e.timeout()
 		return failure.As(failure.TimedOut, fmt.Errorf("job: %s did not finish within %s and was stopped",
-			filepath.Base(e.invocation.Command.Executable), e.timeout()))
+			filepath.Base(e.invocation.Command.Executable), bound))
 	case stopCancelled:
 		return nil // The service records Cancelled; that is not a failure.
 	case stopShutdown:
@@ -383,26 +392,50 @@ func exitCodeOf(err error) (int, bool) {
 	return 0, false
 }
 
-func (e *execution) timeout() time.Duration {
+// timeout is the bound on this run and whether there is one.
+//
+// What the action declares is a number a user saw before approving, and it
+// holds for every kind of action, capped by [Options.MaxTimeout]. What it does
+// not declare depends on what it is:
+//
+//   - a tool gets the default, an hour, so a compiler that has hung does not
+//     hold a slot forever;
+//   - a session (an engine's play, join or host action, which is how
+//     [background] tells them apart) gets none. A person playing is the
+//     engine's own lifetime, ended by them quitting, by a cancel, by the
+//     Companion shutting down, or by the process dying; stopping it at the
+//     hour mark killed the game and recorded a failure the user never caused.
+//     An operator's MaxTimeout, which exists to cap what a document may ask
+//     for, still applies to it.
+func (e *execution) timeout() (time.Duration, bool) {
 	if e.invocation.TimeoutSeconds > 0 {
 		requested := time.Duration(e.invocation.TimeoutSeconds) * time.Second
 		if e.maxTimeout > 0 && requested > e.maxTimeout {
-			return e.maxTimeout
+			return e.maxTimeout, true
 		}
-		return requested
+		return requested, true
 	}
 	if e.maxTimeout > 0 {
-		return e.maxTimeout
+		return e.maxTimeout, true
 	}
-	return defaultTimeout
+	if e.toolTimeout > 0 {
+		return e.toolTimeout, true
+	}
+	return defaultTimeout, true
 }
 
 // supervise watches for the three reasons to stop early and takes the tree down
 // when one happens. It returns once the process has exited, with the reason and
 // the wait result.
 func (e *execution) supervise(ctx context.Context, process *exec.Cmd, waited <-chan error) (stopReason, error) {
-	deadline := time.NewTimer(e.timeout())
-	defer deadline.Stop()
+	// A nil channel never fires: a session with no bound is simply never
+	// timed out, and every other reason to stop is unchanged.
+	var expired <-chan time.Time
+	if bound, bounded := e.timeout(); bounded {
+		deadline := time.NewTimer(bound)
+		defer deadline.Stop()
+		expired = deadline.C
+	}
 	poll := time.NewTicker(cancelPollInterval)
 	defer poll.Stop()
 
@@ -428,7 +461,7 @@ func (e *execution) supervise(ctx context.Context, process *exec.Cmd, waited <-c
 			// records the job as interrupted rather than failed, because the
 			// reason it stopped was this program, not that one.
 			return stop(stopShutdown)
-		case <-deadline.C:
+		case <-expired:
 			return stop(stopTimedOut)
 		case <-poll.C:
 			if e.store.CancelRequested(e.id) {

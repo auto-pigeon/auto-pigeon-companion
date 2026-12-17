@@ -57,6 +57,11 @@ type Options struct {
 	// MaxTimeout caps what an action may ask for. Zero means no cap beyond the
 	// action's own.
 	MaxTimeout time.Duration
+	// ToolTimeout replaces the hour a tool job gets when its action declares
+	// no timeout. Zero keeps the hour. It never applies to an engine session,
+	// which has no default bound at all (see [execution.timeout]); it exists
+	// so a test can show that a tool still expires and a session does not.
+	ToolTimeout time.Duration
 	// Secrets supplies literal strings that must never reach a log or a record
 	// — the AUB session token, when there is one. A function rather than a
 	// value so the service never holds a credential of its own, and so a token
@@ -98,6 +103,7 @@ type Service struct {
 	bindings    BindingLookup
 	concurrency int
 	maxTimeout  time.Duration
+	toolTimeout time.Duration
 	secrets     func() []string
 	lookupEnv   func(string) (string, bool)
 	now         func() time.Time
@@ -178,6 +184,7 @@ func NewService(options Options) (*Service, error) {
 		bindings:      options.Bindings,
 		concurrency:   concurrency,
 		maxTimeout:    options.MaxTimeout,
+		toolTimeout:   options.ToolTimeout,
 		secrets:       options.Secrets,
 		lookupEnv:     options.LookupEnv,
 		now:           options.Now,
@@ -924,17 +931,18 @@ func (s *Service) execute(id string) {
 	// CPU and memory are not a build's (NEW_365).
 	measure := action.SessionRole == ""
 	run := &execution{
-		progress:   progress,
-		id:         id,
-		layout:     l,
-		invocation: invocation,
-		action:     action,
-		store:      s.store,
-		redactor:   s.redactor(),
-		mirror:     mirror,
-		lookupEnv:  s.lookupEnv,
-		maxTimeout: s.maxTimeout,
-		verify:     s.verifyProgram,
+		progress:    progress,
+		id:          id,
+		layout:      l,
+		invocation:  invocation,
+		action:      action,
+		store:       s.store,
+		redactor:    s.redactor(),
+		mirror:      mirror,
+		lookupEnv:   s.lookupEnv,
+		maxTimeout:  s.maxTimeout,
+		toolTimeout: s.toolTimeout,
+		verify:      s.verifyProgram,
 		onStarted: func(pid int, command *CommandPreview) error {
 			j.Command = command
 			j.Owner = Owner{PID: os.Getpid()}
