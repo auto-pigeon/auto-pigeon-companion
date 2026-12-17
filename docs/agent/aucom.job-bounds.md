@@ -167,3 +167,19 @@ a pid read out of a record: a copied store has every pid the original has.
   still gets a console for its own short life. Whether that is visible, and the GUI-subsystem launcher it
   would take, is a native-Windows observation (prompt 02), not something cross-compilation shows.
 
+
+## A SESSION HAS NO DEFAULT TIME BOUND; A TOOL HAS AN HOUR (`NEW_1241`, AUCOM #8)
+
+- **One place decides it:** `execution.timeout()` in `internal/job/exec.go`, returning the bound and whether
+  there is one. What an action declares (`timeout_seconds`, at most a day) holds for every kind of action, capped
+  by `Options.MaxTimeout`. What it does not declare depends on what it is: a **tool** (no `session_role`) gets
+  `defaultTimeout`, an hour, so a hung compiler does not hold a slot forever; a **session** (an engine's
+  `play_map`, `play_package`, `join_server`, `host_listen`, `host_dedicated`) gets none, because a game being
+  played is not a hung tool. Before this, `vkquake.engine.json` declares no timeout, so a play job ended
+  `timed_out` at the hour and raised `aucom.job_failed` (seen in NEW_310).
+- **A session still ends the ways it always did:** the player quits, a cancel (`Service.Cancel`), Companion
+  shutdown (`interrupted`), or the process dying — a nonzero exit is `job.exit_nonzero` exactly as before. An
+  operator's `MaxTimeout` is the only default ceiling a session has. Do not add an hour back "for safety", and do
+  not detach engine children to escape it.
+- **Test seam:** `Options.ToolTimeout` replaces the tool hour, never a session's (a session has no default to
+  replace), so a test shows both halves without waiting: `internal/job/session_bound_test.go`.
