@@ -418,6 +418,9 @@ func (e *execution) timeout() (time.Duration, bool) {
 	if e.maxTimeout > 0 {
 		return e.maxTimeout, true
 	}
+	if !background(e.action) {
+		return 0, false
+	}
 	if e.toolTimeout > 0 {
 		return e.toolTimeout, true
 	}
