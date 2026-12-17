@@ -161,6 +161,14 @@ type Request struct {
 	// account textures the build lays over the content folder for every step
 	// (q2textures.go). Nil for every other build.
 	Q2Textures *Q2Textures
+	// InputsStaged, when set, is called once by Run as soon as it has finished
+	// copying the inputs and their conversion manifests into the build, whether
+	// that succeeded or not (never by Preview, which copies nothing). It is how a
+	// caller that staged the inputs in a temporary directory of its own learns
+	// that the directory is no longer read: nothing after staging opens a path in
+	// Inputs or Conversions. A run that ends before staging never calls it, so
+	// the caller still removes what it made when Run returns.
+	InputsStaged func()
 
 	// Inputs maps a declared pipeline input to a file on this machine.
 	//
@@ -320,6 +328,9 @@ func (r *Runner) Run(ctx context.Context, request Request) (*Manifest, error) {
 	}
 
 	wires, err := r.stageInputs(ctx, pipeline, request, layout, manifest)
+	if request.InputsStaged != nil {
+		request.InputsStaged()
+	}
 	if err != nil {
 		return r.fail(manifest, job.Failed, err)
 	}

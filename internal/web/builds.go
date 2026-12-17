@@ -638,7 +638,38 @@ func (s *Server) resolveRoots(request buildRequestBody) (
 //
 // The staging directory is inside the builds directory and per-request, so two
 // builds started at once cannot write over each other's copy of a map.
+//
+// That directory has exactly one owner: the call that made it (issue #12). On
+// every error this removes it before returning; on success it hands the owner
+// back as release, which removes that one directory, is safe to call more than
+// once, and does nothing when the request needed no stage. The runner copies
+// what it needs out of the stage and keeps the conversion manifest in the build
+// (internal/build keepConversionManifest), so after that the stage is a second
+// copy nobody reads.
 func (s *Server) resolveInputs(ctx context.Context, request buildRequestBody) (
+	map[string]string, map[string]build.SourceRef, map[string]build.Conversion, *build.BoundPackages, func(), error) {
+	var stage string
+	inputs, sources, conversions, packages, err := s.resolveInputsInto(ctx, request, &stage)
+	if err != nil {
+		removeStage(stage)
+		return nil, nil, nil, nil, func() {}, err
+	}
+	var once sync.Once
+	return inputs, sources, conversions, packages, func() { once.Do(func() { removeStage(stage) }) }, nil
+}
+
+// removeStage removes one conversion stage. "" is a request that made none, and a
+// stage already gone is not an error: the removal's whole job is that it is gone.
+func removeStage(stage string) {
+	if stage != "" {
+		_ = os.RemoveAll(stage)
+	}
+}
+
+// resolveInputsInto is resolveInputs without the ownership: it records the
+// stage it makes in *owned, as soon as it exists, and leaves removing it to
+// the caller.
+func (s *Server) resolveInputsInto(ctx context.Context, request buildRequestBody, owned *string) (
 	map[string]string, map[string]build.SourceRef, map[string]build.Conversion, *build.BoundPackages, error) {
 	anyRef := false
 	for _, value := range request.Inputs {
@@ -672,6 +703,7 @@ func (s *Server) resolveInputs(ctx context.Context, request buildRequestBody) (
 	if err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("creating a staging directory: %w", err)
 	}
+	*owned = stage
 	local := resolved
 	if anyRef {
 		store, err := s.assets()
@@ -741,11 +773,13 @@ func (s *Server) handleBuildPreview(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusServiceUnavailable, err)
 		return
 	}
-	inputs, sources, conversions, packages, err := s.resolveInputs(r.Context(), request)
+	inputs, sources, conversions, packages, releaseStage, err := s.resolveInputs(r.Context(), request)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	// A preview starts nothing and keeps nothing: the stage goes with the answer.
+	defer releaseStage()
 	roots, rootSources, err := s.resolveRoots(request)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
@@ -847,11 +881,20 @@ func (s *Server) handleBuildStart(w http.ResponseWriter, r *http.Request) {
 	// started: fetching a map from AUB is the part that can fail for reasons
 	// the user must be told about immediately, and a build that had already
 	// started would report them as a build failure instead.
-	inputs, sources, conversions, packages, err := s.resolveInputs(r.Context(), request)
+	inputs, sources, conversions, packages, releaseStage, err := s.resolveInputs(r.Context(), request)
 	if err != nil {
 		writeError(w, aubStatus(err), err)
 		return
 	}
+	// The stage is this build's own. Whichever way the handler leaves before the
+	// build's goroutine exists, the handler removes it; after that the goroutine
+	// does, the moment the runner has copied the inputs out and in any case when
+	// the run ends: finished, failed or cancelled (issue #12).
+	defer func() {
+		if !handedOver {
+			releaseStage()
+		}
+	}()
 	roots, rootSources, err := s.resolveRoots(request)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
@@ -980,6 +1023,7 @@ func (s *Server) handleBuildStart(w http.ResponseWriter, r *http.Request) {
 		defer func() { s.builds.pass(run.ID, "exited") }()
 		defer s.builds.release(claim)
 		defer cancel()
+		defer releaseStage()
 		// The run's own copy of the textures goes with the run, however it
 		// ended: finished, failed, cancelled.
 		defer removeLeakTextures(leakTextures)
@@ -997,7 +1041,12 @@ func (s *Server) handleBuildStart(w http.ResponseWriter, r *http.Request) {
 			LeakTest:    leakBinding,
 			Strict:      request.Strict,
 			Mirror:      run.log,
+			// The runner has its own copy of every input, and the conversion
+			// manifest, once it has staged them.
+			InputsStaged: releaseStage,
 		})
+		// However it ended, before anything slow that follows.
+		releaseStage()
 		s.builds.pass(run.ID, "returned")
 		run.finish(manifest, err)
 		// A leak test's failed compile step is an incident only when the run
