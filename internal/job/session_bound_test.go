@@ -74,12 +74,18 @@ func sessionHarness(t *testing.T, profileID string, role string, action fixtureA
 }
 
 func TestAnInteractiveSessionOutlastsTheToolDefaultWithoutATimeoutOrAnIncident(t *testing.T) {
-	for _, role := range []string{"client", "listen_server", "dedicated_server"} {
-		t.Run(role, func(t *testing.T) {
-			h, finished := sessionHarness(t, "test.session.play", role, undeclared("play_map", "sleep", "3"))
+	// An engine action id fixes its session role (internal/profile's
+	// requiredSessionRole), so each role is played through its own action.
+	for _, kind := range []struct{ action, role string }{
+		{"play_map", "client"},
+		{"host_listen", "listen_server"},
+		{"host_dedicated", "dedicated_server"},
+	} {
+		t.Run(kind.action, func(t *testing.T) {
+			h, finished := sessionHarness(t, "test.session.play", kind.role, undeclared(kind.action, "sleep", "3"))
 
 			started := time.Now()
-			job := h.runToEnd(h.helperRequest("test.session.play", "play_map"))
+			job := h.runToEnd(h.helperRequest("test.session.play", kind.action))
 			elapsed := time.Since(started)
 
 			if elapsed < 3*shortToolDefault {
@@ -95,7 +101,7 @@ func TestAnInteractiveSessionOutlastsTheToolDefaultWithoutATimeoutOrAnIncident(t
 			if job.ExitCode == nil || *job.ExitCode != 0 {
 				t.Errorf("exit code = %v, want 0", job.ExitCode)
 			}
-			if log := h.mustLog(job.ID, stdoutLogName); !strings.Contains(log, "woke") {
+			if log := h.mustLog(job.ID, "stdout"); !strings.Contains(log, "woke") {
 				t.Errorf("stdout = %q: the session was cut off before it finished", log)
 			}
 			if failed := finished.failures(); len(failed) != 0 {
@@ -212,7 +218,7 @@ func TestASessionThatExitsNonzeroKeepsItsExitStatusAndIncidentPolicy(t *testing.
 	if !strings.Contains(job.Error, "exited with status 3") {
 		t.Errorf("error = %q, want the exit status named", job.Error)
 	}
-	if log := h.mustLog(job.ID, stdoutLogName); !strings.Contains(log, "about to exit 3") {
+	if log := h.mustLog(job.ID, "stdout"); !strings.Contains(log, "about to exit 3") {
 		t.Errorf("stdout = %q, want the program's own words kept", log)
 	}
 	if got := len(finished.failures()); got != 1 {
