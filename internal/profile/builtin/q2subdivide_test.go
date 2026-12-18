@@ -22,7 +22,10 @@ import (
 // only place the person is told which that is. This test pins the text to the
 // flags the two formats actually resolve to.
 
-func q2CompileInvocation(t *testing.T, options map[string]string) profile.Invocation {
+// q2CompileArgs returns a function that resolves the compile action with the
+// given options against ONE set of folders, so two resolutions differ only in
+// the options and never in a per-call temporary path.
+func q2CompileArgs(t *testing.T) func(options map[string]string) []string {
 	t.Helper()
 	entry, err := Find(EricwAutoPigeonQ2)
 	if err != nil {
@@ -30,12 +33,14 @@ func q2CompileInvocation(t *testing.T, options map[string]string) profile.Invoca
 	}
 	_, baseq2 := q2BaseFolder(t)
 	request := q2Request(t, baseq2, profile.Platform{OS: "linux", Arch: "amd64"}, "compile")
-	request.Options = options
-	invocation, err := profile.Resolve(entry.Profile, "compile", request)
-	if err != nil {
-		t.Fatalf("resolving compile with %v: %v", options, err)
+	return func(options map[string]string) []string {
+		request.Options = options
+		invocation, err := profile.Resolve(entry.Profile, "compile", request)
+		if err != nil {
+			t.Fatalf("resolving compile with %v: %v", options, err)
+		}
+		return invocation.Command.Args
 	}
-	return invocation
 }
 
 func optionDescription(t *testing.T, id, action, option string) string {
@@ -92,9 +97,7 @@ func TestQuake2SubdivisionHelpMatchesWhatEachBSPFormatDoes(t *testing.T) {
 }
 
 func TestQuake2SubdivisionHelpAgreesWithTheFlagsEachFormatResolvesTo(t *testing.T) {
-	flagsOf := func(options map[string]string) []string {
-		return q2CompileInvocation(t, options).Command.Args
-	}
+	flagsOf := q2CompileArgs(t)
 	has := func(args []string, flag string) bool { return slices.Contains(args, flag) }
 
 	normal := flagsOf(map[string]string{"format": "q2bsp"})

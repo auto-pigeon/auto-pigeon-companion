@@ -506,7 +506,7 @@
         {
           "name": "subdivide",
           "title": "Texture subdivision",
-          "description": "In luxels. qbsp's Quake II target sets 496 of its own accord; leave this unset to use it. 0 disables subdivision entirely.",
+          "description": "In luxels. Leave this unset and qbsp uses its own default, which follows the BSP format: 240 for Quake II (IBSP 38, the default format); 496 for Qbism extended (QBSP). A value set here overrides either, and 0 disables subdivision entirely.",
           "type": "integer",
           "minimum": 0,
           "maximum": 4096,
