@@ -49,6 +49,21 @@ func (s *Server) reportLeakStatus(link aub.LeakTestLink, state, stage, buildID s
 	s.leaks.report(link, state, truncateLeakStage(stage), buildID, state == leakReceived)
 }
 
+// reportLeakOpening is what the watch says about a request this machine holds:
+// `received` for one nobody has opened, and `reviewing` for one a person did
+// (NEW_1255, AUCOM #48). The sender's table is memory, so after a restart this
+// is the first thing said about every held request, with a newer sequence than
+// anything AUB holds; saying `received` there moved a request the editor had
+// been told was being reviewed back a step. It is still an opening status: a
+// request already said, or building, keeps what it has.
+func (s *Server) reportLeakOpening(item leakintent.Pending) {
+	state := leakReceived
+	if item.ReviewedAt != nil {
+		state = leakReviewing
+	}
+	s.leaks.report(item.Request, state, "", "", true)
+}
+
 // truncateLeakStage keeps a stage inside AUB's limit, which counts characters:
 // cutting bytes could split one and send text AUB cannot read.
 func truncateLeakStage(stage string) string {
@@ -216,6 +231,11 @@ func (s *Server) handleLeakTestReviewing(w http.ResponseWriter, r *http.Request)
 	if request == nil {
 		writeError(w, http.StatusConflict, errors.New("that leak request is no longer pending; ask the editor again"))
 		return
+	}
+	// Kept with the request, so a restart of this program does not forget it.
+	// A store that cannot be written costs only that: the editor is still told.
+	if dir, err := s.configDir(); err == nil {
+		_, _ = leakintent.MarkReviewed(leakintent.Path(dir), body.RequestID, time.Now().UTC())
 	}
 	s.reportLeakStatus(*request, leakReviewing, "", "")
 	writeJSON(w, http.StatusOK, map[string]any{"reviewing": true})

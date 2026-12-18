@@ -108,6 +108,13 @@ type Pending struct {
 	// link to it, and the running one is what serves it: the two are told
 	// apart in the editor.
 	LaunchedByVersion string `json:"launched_by_version,omitempty"`
+	// ReviewedAt is when a person opened the review of this request
+	// (NEW_1255, AUCOM #48). The editor was told `reviewing` then; this program
+	// forgets what it told AUB when it restarts, and without this the first
+	// watch afterwards would say `received` again and AUB, which keeps the
+	// highest sequence, would move the editor's request back a step. Absent for
+	// a request nobody opened, and for any file an older Companion wrote.
+	ReviewedAt *time.Time `json:"reviewed_at,omitempty"`
 }
 
 // Intent is the file.
@@ -184,6 +191,11 @@ func ReceiveFrom(path string, link aub.LeakTestLink, launchedBy string, now time
 func (i *Intent) add(item Pending) {
 	for index := range i.Requests {
 		if i.Requests[index].Request.RequestID == item.Request.RequestID {
+			// The same bytes delivered again renew the lifetime and keep the
+			// review (NEW_1255); other bytes under the id are a new question.
+			if i.Requests[index].Request == item.Request {
+				item.ReviewedAt = i.Requests[index].ReviewedAt
+			}
 			i.Requests[index] = item
 			return
 		}
@@ -267,6 +279,26 @@ func Get(path, requestID string, now time.Time) (*Pending, error) {
 		if index := intent.index(requestID); index >= 0 {
 			copy := intent.Requests[index]
 			found = &copy
+		}
+	})
+	return found, err
+}
+
+// MarkReviewed records that a person opened the review of the pending request
+// with this id, so a restarted program can say `reviewing` and not `received`
+// (NEW_1255). It reports whether the request was pending; a request already
+// marked keeps its first time, and nothing else about the request changes.
+func MarkReviewed(path, requestID string, now time.Time) (bool, error) {
+	found := false
+	err := update(path, now, func(intent *Intent) {
+		index := intent.index(requestID)
+		if index < 0 {
+			return
+		}
+		found = true
+		if intent.Requests[index].ReviewedAt == nil {
+			reviewed := now
+			intent.Requests[index].ReviewedAt = &reviewed
 		}
 	})
 	return found, err
