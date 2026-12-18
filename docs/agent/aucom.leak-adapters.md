@@ -111,6 +111,13 @@ textures) enables the ordinary `#build-start`. An opened page has started zero j
 `reviewing` stays the wire value AUB and AUP read ("open and ready to build"); it is not a step any more. A
 received or prepared request is neither compiling nor finished.
 
+**A restart does not move a request back (NEW_1255, AUCOM #48).** The sender's table is memory, so after a
+Companion restart the first watch re-says every held request, with a newer sequence than AUB holds, and AUB keeps
+the highest. That a person opened a request's review is therefore kept with the request in the intent store
+(`leakintent.Pending.ReviewedAt`, set by `leakintent.MarkReviewed` when the page reports `reviewing`, kept when the
+same link is delivered again, dropped when the request is consumed or the id names other bytes), and the watch
+(`reportLeakOpening`) says `reviewing` for it and `received` only for a request nobody opened.
+
 **The Build button follows the notice.** When a request is replaced, dismissed, gone, or the account changes,
 `dropForm` takes it out of the form in that same turn, before anything newer is prepared; `adoptLeakRequest`
 asks `current()` after each wait, so a held answer lands nowhere. `start()` sends what `leakBound` still vouches
