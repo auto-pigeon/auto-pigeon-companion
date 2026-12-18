@@ -183,7 +183,7 @@ func (s *Server) handleLeakTestRequest(w http.ResponseWriter, _ *http.Request) {
 			})
 			continue
 		}
-		s.reportLeakStatus(request, leakReceived, "", "")
+		s.reportLeakOpening(item)
 		s.acknowledgeHandoff(aub.HandoffLeakTest, request.RequestID, request.AssetID, request.Revision, request.ContentSHA256,
 			item.ReceivedAt, item.LaunchedByVersion)
 		// `relay` is whether the editor has been told: a request this machine
