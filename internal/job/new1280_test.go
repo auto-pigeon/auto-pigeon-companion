@@ -325,7 +325,7 @@ func TestAnEnginePathThatFitsKeepsTheJobsOwnTemp(t *testing.T) {
 	if finished.State != Succeeded {
 		t.Fatalf("state = %s (%s)", finished.State, finished.Error)
 	}
-	if got, want := tempReported(t, h, finished.ID), h.store.layout(finished.ID).Temp; got != want {
+	if got, want := tempReported(t, h, finished.ID), h.service.Store().layout(finished.ID).Temp; got != want {
 		t.Errorf("TMPDIR = %q, want the job's own %q: a path that fits is not rewritten", got, want)
 	}
 }
@@ -342,7 +342,7 @@ func TestADeepEnginePathGetsAShortTempAndTheWholeMapName(t *testing.T) {
 	if finished.State != Succeeded {
 		t.Fatalf("state = %s (%s)", finished.State, finished.Error)
 	}
-	own := h.store.layout(finished.ID).Temp
+	own := h.service.Store().layout(finished.ID).Temp
 	if len(own) < 180 {
 		t.Fatalf("the test's own temp is only %d characters: it does not exercise a deep path", len(own))
 	}
