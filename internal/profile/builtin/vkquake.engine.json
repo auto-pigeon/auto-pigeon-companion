@@ -1,5 +1,5 @@
 {
-  "schema_version": "aucom.profile/1.1",
+  "schema_version": "aucom.profile/1.2",
   "kind": "engine",
   "id": "auto-pigeon.engine.vkquake",
   "version": "1.0.0",
@@ -130,9 +130,38 @@
         "+map",
         "{runtime.map_name}",
         "-basedir",
-        "{root.game_root}",
+        ".",
         "-game",
-        "{runtime.mod_name}"
+        "{runtime.mod_name}",
+        "-condebug"
+      ],
+      "outputs": [
+        {
+          "name": "engine_console",
+          "title": "Engine console log",
+          "role": "engine.console.log",
+          "base": "home",
+          "path": ".local/share/vkQuake/qconsole.log",
+          "optional": true
+        },
+        {
+          "name": "engine_screenshots",
+          "title": "Screenshots",
+          "role": "engine.screenshot",
+          "base": "home",
+          "path": ".local/share/vkQuake/vkquake*.*",
+          "glob": true,
+          "optional": true
+        },
+        {
+          "name": "engine_game_screenshots",
+          "title": "Screenshots in the game folder",
+          "role": "engine.screenshot",
+          "base": "home",
+          "path": ".local/share/vkQuake/*/vkquake*.*",
+          "glob": true,
+          "optional": true
+        }
       ],
       "roots": [
         {
@@ -186,9 +215,38 @@
       },
       "args": [
         "-basedir",
-        "{root.game_root}",
+        ".",
         "-game",
-        "{runtime.package_name}"
+        "{runtime.package_name}",
+        "-condebug"
+      ],
+      "outputs": [
+        {
+          "name": "engine_console",
+          "title": "Engine console log",
+          "role": "engine.console.log",
+          "base": "home",
+          "path": ".local/share/vkQuake/qconsole.log",
+          "optional": true
+        },
+        {
+          "name": "engine_screenshots",
+          "title": "Screenshots",
+          "role": "engine.screenshot",
+          "base": "home",
+          "path": ".local/share/vkQuake/vkquake*.*",
+          "glob": true,
+          "optional": true
+        },
+        {
+          "name": "engine_game_screenshots",
+          "title": "Screenshots in the game folder",
+          "role": "engine.screenshot",
+          "base": "home",
+          "path": ".local/share/vkQuake/*/vkquake*.*",
+          "glob": true,
+          "optional": true
+        }
       ],
       "roots": [
         {
@@ -245,7 +303,36 @@
         { "value": "-game", "when": { "root": "content_root" } },
         { "value": "{runtime.mod_name}", "when": { "root": "content_root" } },
         "+connect",
-        "{runtime.server_host}:{runtime.server_port}"
+        "{runtime.server_host}:{runtime.server_port}",
+        "-condebug"
+      ],
+      "outputs": [
+        {
+          "name": "engine_console",
+          "title": "Engine console log",
+          "role": "engine.console.log",
+          "base": "home",
+          "path": ".local/share/vkQuake/qconsole.log",
+          "optional": true
+        },
+        {
+          "name": "engine_screenshots",
+          "title": "Screenshots",
+          "role": "engine.screenshot",
+          "base": "home",
+          "path": ".local/share/vkQuake/vkquake*.*",
+          "glob": true,
+          "optional": true
+        },
+        {
+          "name": "engine_game_screenshots",
+          "title": "Screenshots in the game folder",
+          "role": "engine.screenshot",
+          "base": "home",
+          "path": ".local/share/vkQuake/*/vkquake*.*",
+          "glob": true,
+          "optional": true
+        }
       ],
       "roots": [
         {
@@ -308,9 +395,38 @@
         "+map",
         "{runtime.map_name}",
         "-basedir",
-        "{root.game_root}",
+        ".",
         "-game",
-        "{runtime.mod_name}"
+        "{runtime.mod_name}",
+        "-condebug"
+      ],
+      "outputs": [
+        {
+          "name": "engine_console",
+          "title": "Engine console log",
+          "role": "engine.console.log",
+          "base": "home",
+          "path": ".local/share/vkQuake/qconsole.log",
+          "optional": true
+        },
+        {
+          "name": "engine_screenshots",
+          "title": "Screenshots",
+          "role": "engine.screenshot",
+          "base": "home",
+          "path": ".local/share/vkQuake/vkquake*.*",
+          "glob": true,
+          "optional": true
+        },
+        {
+          "name": "engine_game_screenshots",
+          "title": "Screenshots in the game folder",
+          "role": "engine.screenshot",
+          "base": "home",
+          "path": ".local/share/vkQuake/*/vkquake*.*",
+          "glob": true,
+          "optional": true
+        }
       ],
       "options": [
         {

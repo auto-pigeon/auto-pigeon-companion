@@ -21,7 +21,8 @@
     "schema_version": {
       "enum": [
         "aucom.profile/1.0",
-        "aucom.profile/1.1"
+        "aucom.profile/1.1",
+        "aucom.profile/1.2"
       ]
     },
     "kind": {

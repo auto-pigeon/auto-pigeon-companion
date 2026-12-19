@@ -27,7 +27,13 @@ const SchemaVersion = "aucom.profile/1.1"
 // were handed rather than writing a new one. A 1.0 document is still read
 // exactly as it was; a 1.1 document read by an older build is refused by name
 // rather than half-understood, which is what the version is for.
-var SupportedSchemaVersions = []string{"aucom.profile/1.0", "aucom.profile/1.1"}
+//
+// 1.2 added two members of an output, both additive and both found by trying
+// to keep a game's console log: `base` (`home`: the path is under the job's
+// own HOME, where an engine writes what it writes) and `glob` (the last path
+// element is a pattern, for files the tool numbers itself — screenshots). A
+// document that uses neither says 1.1 and reads as it always did (NEW_1280).
+var SupportedSchemaVersions = []string{"aucom.profile/1.0", "aucom.profile/1.1", "aucom.profile/1.2"}
 
 // LocalBindingSchemaVersion versions the machine-local binding record. It is
 // separate from SchemaVersion because bindings are never published: the two

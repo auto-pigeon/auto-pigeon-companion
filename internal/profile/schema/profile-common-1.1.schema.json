@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://auto-pigeon.invalid/schema/aucom.profile/1.1/common",
   "title": "Auto-Pigeon Companion profile — shared definitions",
-  "description": "Definitions shared by the tool, engine and pipeline profile schemas. This document is normative for anything outside the Companion that reads or writes profiles; inside the Companion the Go types in internal/profile are the enforcement point, and a test asserts that the two describe the same members. 1.1 adds `stage_with` to an input and `in_place` to an output, and the `build_root` root role; a 1.0 document uses none of them and is still read.",
+  "description": "Definitions shared by the tool, engine and pipeline profile schemas. This document is normative for anything outside the Companion that reads or writes profiles; inside the Companion the Go types in internal/profile are the enforcement point, and a test asserts that the two describe the same members. 1.2 adds `base` and `glob` to an output. 1.1 adds `stage_with` to an input and `in_place` to an output, and the `build_root` root role; a 1.0 document uses none of them and is still read.",
   "$defs": {
     "version": {
       "type": "string",
@@ -709,6 +709,14 @@
         },
         "optional": {
           "type": "boolean"
+        },
+        "base": {
+          "enum": ["working_dir", "home"],
+          "description": "What `path` is relative to: the action's working directory (the default), or `home`, the job's own HOME — where an engine writes its console log and screenshots. 1.2."
+        },
+        "glob": {
+          "type": "boolean",
+          "description": "The last element of `path` is a shell pattern; every regular file it matches is published and none is required. Only the last element may be a pattern. 1.2."
         }
       },
       "oneOf": [

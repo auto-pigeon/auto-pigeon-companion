@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 )
 
@@ -335,14 +336,37 @@ func copyFile(source, destination string, mode fs.FileMode) error {
 	return out.Close()
 }
 
-// collect gathers a resolved action's declared outputs out of the workspace and
-// publishes them.
+// outputPlan is what collect needs to know about an output beyond its path.
+type outputPlan struct {
+	// Home: the path is under the job's HOME, and containment is checked
+	// against it rather than against the workspace.
+	Home bool
+	// Glob: the last element of the path is a pattern.
+	Glob bool
+}
+
+// What a published HOME output is allowed to cost. A console log grows for as
+// long as a game is played, and screenshots are files a player takes; neither
+// is allowed to fill the disk through the job record.
+const (
+	// maxHomeOutputBytes bounds one published HOME file. A larger file keeps
+	// its END — an engine's last lines are the ones that say why it stopped —
+	// and the artifact says so ([Artifact.Truncated]).
+	maxHomeOutputBytes = 32 << 20
+	// maxGlobFiles bounds how many files one pattern publishes. The newest
+	// names win, because numbered screenshots count upwards.
+	maxGlobFiles = 32
+)
+
+// collect gathers a resolved action's declared outputs out of the workspace —
+// or, for an output declared under the job's HOME, out of that — and publishes
+// them.
 //
 // Publication is atomic as a set: everything is assembled under a temporary
 // name and one rename makes the whole artifact directory appear. A reader can
 // never see half of a job's results, which matters because the next stage of a
 // pipeline is going to look for exactly the files the previous one declared.
-func collect(l layout, outputs map[string]string, roles map[string]string, optional map[string]bool) ([]Artifact, error) {
+func collect(l layout, outputs map[string]string, roles map[string]string, optional map[string]bool, plans map[string]outputPlan) ([]Artifact, error) {
 	staging := l.Artifacts + ".staging"
 	if err := os.RemoveAll(staging); err != nil {
 		return nil, fmt.Errorf("job: preparing %s: %w", staging, err)
@@ -355,52 +379,77 @@ func collect(l layout, outputs map[string]string, roles map[string]string, optio
 	artifacts := make([]Artifact, 0, len(outputs))
 	var missingRequired []string
 	for _, name := range sortedKeys(outputs) {
-		artifact := Artifact{Name: name, Role: roles[name], Optional: optional[name]}
-		produced := outputs[name]
-
-		// The containment check that matters: the tool has run, and this is the
-		// first look at what it actually left behind. A path that was inside
-		// the workspace when it was resolved can be a symlink out of it now.
-		if err := within(l.Workspace, produced); err != nil {
-			return nil, fmt.Errorf("job: the output %q: %w", name, err)
+		plan := plans[name]
+		root := l.Workspace
+		if plan.Home {
+			root = l.Home
 		}
-		info, err := os.Lstat(produced)
-		switch {
-		case errors.Is(err, fs.ErrNotExist):
-			artifact.Missing = true
-			if !artifact.Optional {
-				missingRequired = append(missingRequired, name)
+		produced := []string{outputs[name]}
+		if plan.Glob {
+			matches, err := globRegular(root, outputs[name])
+			if err != nil {
+				return nil, fmt.Errorf("job: the output %q: %w", name, err)
 			}
-			artifacts = append(artifacts, artifact)
-			continue
-		case err != nil:
-			return nil, fmt.Errorf("job: the output %q: %w", name, err)
-		case info.Mode()&fs.ModeSymlink != 0:
-			// Refused rather than followed. A symlink here is either a tool
-			// doing something surprising or a document trying to publish a file
-			// it was never given access to, and following it would make the
-			// Companion the thing that copied it out.
-			return nil, fmt.Errorf("job: the output %q is a symbolic link, which is not published: %s", name, produced)
-		case !info.Mode().IsRegular():
-			return nil, fmt.Errorf("job: the output %q is %s", name, describeMode(info.Mode()))
+			if len(matches) == 0 {
+				// A pattern that matches nothing is a fact, not a failure: no
+				// screenshot was taken.
+				continue
+			}
+			produced = matches
 		}
+		for _, file := range produced {
+			artifact := Artifact{Name: name, Role: roles[name], Optional: optional[name]}
 
-		destinationDir := filepath.Join(staging, safeBase(name))
-		if err := os.MkdirAll(destinationDir, 0o700); err != nil {
-			return nil, fmt.Errorf("job: creating %s: %w", destinationDir, err)
+			// The containment check that matters: the tool has run, and this is the
+			// first look at what it actually left behind. A path that was inside
+			// the root when it was resolved can be a symlink out of it now.
+			if err := within(root, file); err != nil {
+				return nil, fmt.Errorf("job: the output %q: %w", name, err)
+			}
+			info, err := os.Lstat(file)
+			switch {
+			case errors.Is(err, fs.ErrNotExist):
+				artifact.Missing = true
+				if !artifact.Optional {
+					missingRequired = append(missingRequired, name)
+				}
+				artifacts = append(artifacts, artifact)
+				continue
+			case err != nil:
+				return nil, fmt.Errorf("job: the output %q: %w", name, err)
+			case info.Mode()&fs.ModeSymlink != 0:
+				// Refused rather than followed. A symlink here is either a tool
+				// doing something surprising or a document trying to publish a file
+				// it was never given access to, and following it would make the
+				// Companion the thing that copied it out.
+				return nil, fmt.Errorf("job: the output %q is a symbolic link, which is not published: %s", name, file)
+			case !info.Mode().IsRegular():
+				return nil, fmt.Errorf("job: the output %q is %s", name, describeMode(info.Mode()))
+			}
+
+			destinationDir := filepath.Join(staging, safeBase(name))
+			if err := os.MkdirAll(destinationDir, 0o700); err != nil {
+				return nil, fmt.Errorf("job: creating %s: %w", destinationDir, err)
+			}
+			destination := filepath.Join(destinationDir, safeBase(file))
+			limit := int64(0)
+			if plan.Home {
+				limit = maxHomeOutputBytes
+			}
+			truncated, err := copyFileTail(file, destination, 0o600, limit)
+			if err != nil {
+				return nil, fmt.Errorf("job: publishing the output %q: %w", name, err)
+			}
+			digest, size, err := digestFile(destination)
+			if err != nil {
+				return nil, err
+			}
+			artifact.Path = filepath.Join(l.Artifacts, safeBase(name), safeBase(file))
+			artifact.Size = size
+			artifact.SHA256 = digest
+			artifact.Truncated = truncated
+			artifacts = append(artifacts, artifact)
 		}
-		destination := filepath.Join(destinationDir, safeBase(produced))
-		if err := copyFile(produced, destination, 0o600); err != nil {
-			return nil, fmt.Errorf("job: publishing the output %q: %w", name, err)
-		}
-		digest, size, err := digestFile(destination)
-		if err != nil {
-			return nil, err
-		}
-		artifact.Path = filepath.Join(l.Artifacts, safeBase(name), safeBase(produced))
-		artifact.Size = size
-		artifact.SHA256 = digest
-		artifacts = append(artifacts, artifact)
 	}
 
 	if err := os.RemoveAll(l.Artifacts); err != nil {
@@ -413,6 +462,79 @@ func collect(l layout, outputs map[string]string, roles map[string]string, optio
 		return artifacts, fmt.Errorf("job: the action declared outputs it did not produce: %s", strings.Join(missingRequired, ", "))
 	}
 	return artifacts, nil
+}
+
+// globRegular is the regular files a `glob` output's pattern matches, at most
+// [maxGlobFiles] of them, by name. A match that is a link, a directory or
+// anything else is not a candidate: the pattern names files the tool wrote, and
+// a planted link is not one of them.
+//
+// The directory part of the pattern is resolved first and checked to be inside
+// root, so a link in the path cannot send the pattern to somebody else's files.
+func globRegular(root, pattern string) ([]string, error) {
+	dir, last := filepath.Split(pattern)
+	if dir == "" {
+		dir = "."
+	}
+	if err := within(root, dir); err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var matches []string
+	for _, entry := range entries {
+		ok, err := filepath.Match(last, entry.Name())
+		if err != nil {
+			return nil, err
+		}
+		if !ok || entry.Type()&fs.ModeType != 0 {
+			continue
+		}
+		matches = append(matches, filepath.Join(dir, entry.Name()))
+	}
+	sort.Strings(matches)
+	if len(matches) > maxGlobFiles {
+		matches = matches[len(matches)-maxGlobFiles:]
+	}
+	return matches, nil
+}
+
+// copyFileTail is copyFile for a file that may be longer than limit: past it,
+// only the last limit bytes are copied and truncated is true. A limit of zero
+// copies everything.
+func copyFileTail(source, destination string, mode fs.FileMode, limit int64) (truncated bool, err error) {
+	if limit <= 0 {
+		return false, copyFile(source, destination, mode)
+	}
+	in, err := os.Open(source)
+	if err != nil {
+		return false, err
+	}
+	defer in.Close()
+	info, err := in.Stat()
+	if err != nil {
+		return false, err
+	}
+	if info.Size() > limit {
+		if _, err := in.Seek(info.Size()-limit, io.SeekStart); err != nil {
+			return false, err
+		}
+		truncated = true
+	}
+	out, err := os.OpenFile(destination, os.O_CREATE|os.O_WRONLY|os.O_TRUNC|os.O_EXCL, mode)
+	if err != nil {
+		return false, err
+	}
+	if _, err := io.Copy(out, io.LimitReader(in, limit)); err != nil {
+		out.Close()
+		return false, err
+	}
+	return truncated, out.Close()
 }
 
 func digestFile(path string) (string, int64, error) {

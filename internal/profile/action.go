@@ -313,6 +313,39 @@ type OutputSpec struct {
 	// Optional marks an output the tool may or may not produce — a leak file,
 	// a log — so its absence is not a failure.
 	Optional bool `json:"optional,omitempty"`
+	// Base says what Path is relative to. Empty (or `working_dir`) is the
+	// action's working directory, which is where a compiler writes. `home` is
+	// the job's own HOME — the one place an engine's console log and
+	// screenshots land, because the job starts it with a HOME of its own and
+	// deletes that HOME with the job (NEW_1280, AUCOM #15).
+	//
+	// Not a root: the job's HOME is the job's own scratch directory, never the
+	// user's, so naming it grants nothing and needs no `roots` entry.
+	Base string `json:"base,omitempty"`
+	// Glob makes the last element of Path a shell pattern (`*`, `?`, `[…]`):
+	// every regular file it matches is published, and none is required. For
+	// files whose names the tool numbers itself — a screenshot is
+	// `vkquake0000.png`, then `vkquake0001.png`. Only the last element is a
+	// pattern; the directories above it are named exactly, so a pattern cannot
+	// wander through a tree the document did not name.
+	Glob bool `json:"glob,omitempty"`
+}
+
+// Output bases. See [OutputSpec.Base].
+const (
+	// BaseWorkingDir is the default: relative to the action's working directory.
+	BaseWorkingDir = "working_dir"
+	// BaseHome is the job's own HOME.
+	BaseHome = "home"
+)
+
+// OutputBase is the base this output's path is relative to, with the default
+// spelled out.
+func (o OutputSpec) OutputBase() string {
+	if o.Base == "" {
+		return BaseWorkingDir
+	}
+	return o.Base
 }
 
 func (o OutputSpec) validate(c *collector, s scope) {
@@ -340,6 +373,22 @@ func (o OutputSpec) validate(c *collector, s scope) {
 		}
 		checkExtensions(c, []string{o.Extension})
 	})
+	c.child(field("base"), func(c *collector) {
+		switch o.Base {
+		case "", BaseWorkingDir:
+		case BaseHome:
+			if o.InPlace != "" {
+				c.fixf("remove `base`", "is `home` on an output that is an input rewritten in place")
+			}
+		default:
+			c.fixf("use `working_dir` (the default) or `home`", "is %q", o.Base)
+		}
+	})
+	c.child(field("glob"), func(c *collector) {
+		if o.Glob && o.InPlace != "" {
+			c.fixf("remove `glob`", "is set on an output that is an input rewritten in place")
+		}
+	})
 	c.child(field("path"), func(c *collector) {
 		switch {
 		case o.InPlace != "" && o.Path != "":
@@ -359,7 +408,28 @@ func (o OutputSpec) validate(c *collector, s scope) {
 		}
 		scope{options: s.options, runtime: s.runtime}.check(c, t)
 		checkRelativePath(c, stripPlaceholders(t), true)
+		if o.Glob {
+			checkOutputPattern(c, o.Path)
+		}
 	})
+}
+
+// checkOutputPattern holds a `glob` output's path to what [OutputSpec.Glob]
+// says: a pattern in the last element only, and a pattern that parses.
+func checkOutputPattern(c *collector, p string) {
+	dir, last := path.Split(p)
+	if strings.ContainsAny(dir, "*?[") {
+		c.fixf("name the directories exactly; only the last element may be a pattern",
+			"has a pattern in a directory name")
+		return
+	}
+	if !strings.ContainsAny(last, "*?[") {
+		c.fixf("write a pattern such as `shot*.png`, or remove `glob`", "is set on a path that is not a pattern")
+		return
+	}
+	if _, err := path.Match(last, ""); err != nil {
+		c.fixf("fix the pattern", "is not a valid pattern: %v", err)
+	}
 }
 
 // checkArtifactRole validates an artifact role. Roles are open — this package

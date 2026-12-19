@@ -64,6 +64,11 @@ type Request struct {
 	// preview has only named, it would refuse a folder it had already accepted
 	// (NEW_1012, issue #40).
 	RootsStaged bool
+	// Home is the job's own HOME directory: what an output with `base: home`
+	// is relative to. Empty when the caller has no job (a preview of a
+	// profile, a validation), in which case such an output cannot be placed
+	// and resolving it says so.
+	Home string
 }
 
 // Command is the part of an invocation that determines what actually runs.
@@ -220,7 +225,7 @@ func resolveInvocation(p Profile, actionID string, request Request) (Invocation,
 		Options:     options,
 		Runtime:     request.Runtime,
 	}
-	outputs, optional, err := resolveOutputs(action, env, workingDir, request.Inputs)
+	outputs, optional, err := resolveOutputs(action, env, workingDir, request.Home, request.Inputs)
 	if err != nil {
 		return Invocation{}, fmt.Errorf("profile: resolving %s/%s: %w", meta.ID, actionID, err)
 	}
@@ -392,7 +397,7 @@ func resolveWorkingDir(action Action, request Request) (string, error) {
 	return filepath.Join(base, filepath.FromSlash(sub)), nil
 }
 
-func resolveOutputs(action Action, env Env, workingDir string, inputs map[string]string) (map[string]string, []string, error) {
+func resolveOutputs(action Action, env Env, workingDir, home string, inputs map[string]string) (map[string]string, []string, error) {
 	outputs := make(map[string]string, len(action.Outputs))
 	var optional []string
 	for _, out := range action.Outputs {
@@ -428,7 +433,14 @@ func resolveOutputs(action Action, env Env, workingDir string, inputs map[string
 		if err := containedRelative(rendered); err != nil {
 			return nil, nil, fmt.Errorf("the output %q resolves to %q, which %w", out.Name, rendered, err)
 		}
-		outputs[out.Name] = filepath.Join(workingDir, filepath.FromSlash(rendered))
+		base := workingDir
+		if out.OutputBase() == BaseHome {
+			if strings.TrimSpace(home) == "" {
+				return nil, nil, fmt.Errorf("the output %q is relative to the job's HOME, and there is no job to give it one", out.Name)
+			}
+			base = home
+		}
+		outputs[out.Name] = filepath.Join(base, filepath.FromSlash(rendered))
 		if out.Optional {
 			optional = append(optional, out.Name)
 		}

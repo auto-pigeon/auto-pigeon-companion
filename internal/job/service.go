@@ -830,6 +830,7 @@ func (s *Service) resolve(id string, request Request, entry CatalogEntry, action
 	invocation, err := profile.Resolve(entry.Profile, action.ID, profile.Request{
 		Platform:    profile.Platform{OS: runtime.GOOS, Arch: runtime.GOARCH},
 		Roots:       s.roots(id, request),
+		Home:        l.Home,
 		Executables: s.executables(request),
 		Inputs:      inputs,
 		Options:     request.Options,
@@ -931,18 +932,19 @@ func (s *Service) execute(id string) {
 	// CPU and memory are not a build's (NEW_365).
 	measure := action.SessionRole == ""
 	run := &execution{
-		progress:    progress,
-		id:          id,
-		layout:      l,
-		invocation:  invocation,
-		action:      action,
-		store:       s.store,
-		redactor:    s.redactor(),
-		mirror:      mirror,
-		lookupEnv:   s.lookupEnv,
-		maxTimeout:  s.maxTimeout,
-		toolTimeout: s.toolTimeout,
-		verify:      s.verifyProgram,
+		progress:         progress,
+		id:               id,
+		layout:           l,
+		invocation:       invocation,
+		action:           action,
+		store:            s.store,
+		redactor:         s.redactor(),
+		mirror:           mirror,
+		lookupEnv:        s.lookupEnv,
+		maxTimeout:       s.maxTimeout,
+		toolTimeout:      s.toolTimeout,
+		verify:           s.verifyProgram,
+		commandLineLimit: commandLineLimit(entry.Profile),
 		onStarted: func(pid int, command *CommandPreview) error {
 			j.Command = command
 			j.Owner = Owner{PID: os.Getpid()}
@@ -996,11 +998,13 @@ func (s *Service) execute(id string) {
 	// a point file, and that is the thing a user needs to find the leak.
 	roles := map[string]string{}
 	optional := map[string]bool{}
+	plans := map[string]outputPlan{}
 	for _, output := range action.Outputs {
 		roles[output.Name] = output.Role
 		optional[output.Name] = output.Optional
+		plans[output.Name] = outputPlan{Home: output.OutputBase() == profile.BaseHome, Glob: output.Glob}
 	}
-	artifacts, collectErr := collect(l, invocation.Outputs, roles, optional)
+	artifacts, collectErr := collect(l, invocation.Outputs, roles, optional, plans)
 	j.Artifacts = artifacts
 	if collectErr != nil {
 		// A required output that is not there. When the program said why — a

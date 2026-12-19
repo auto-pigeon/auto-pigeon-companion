@@ -162,6 +162,9 @@ type Artifact struct {
 	// Missing records an output the action declared and did not produce. An
 	// optional one is a fact; a required one is why the job failed.
 	Missing bool `json:"missing,omitempty"`
+	// Truncated says only the END of the file was kept: it was longer than the
+	// bound on a file published from the job's HOME (an engine's console log).
+	Truncated bool `json:"truncated,omitempty"`
 }
 
 // SidecarLog is one declared transcript file of a job.

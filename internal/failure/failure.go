@@ -92,6 +92,11 @@ const (
 	// MapNotLoaded: the engine started and did not accept the map — it said it
 	// could not find it, or stopped with an error before loading it.
 	MapNotLoaded = "map_not_loaded"
+	// CommandLineTooLong: the engine keeps only the first characters of its
+	// command line, this one is longer, and no shorter spelling of it exists —
+	// so the job was refused before the engine started, instead of loading a
+	// map whose name had been cut short (AUCOM #7).
+	CommandLineTooLong = "command_line_too_long"
 	// EngineStopped: the engine process ended before it reported loading the
 	// map and printed no line that says why.
 	EngineStopped = "engine_stopped"

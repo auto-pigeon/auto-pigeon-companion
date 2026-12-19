@@ -291,6 +291,44 @@ func helperMain(args []string) int {
 		time.Sleep(time.Duration(pause) * time.Millisecond)
 		_ = os.WriteFile(rest[0], []byte("second pass\n"), 0o600)
 		time.Sleep(time.Duration(pause) * time.Millisecond)
+	case "engine-session":
+		// `engine-session [wait-seconds]`: what vkQuake does in a session, in
+		// miniature (NEW_1280). It writes its console log and screenshots under
+		// its HOME — which is where SDL's preference path puts them on Linux —
+		// plus things nobody declared (a config, a cache, a planted link), says
+		// what TMPDIR it was given, and optionally stays up until stopped.
+		home := os.Getenv("HOME")
+		data := filepath.Join(home, ".local", "share", "vkQuake")
+		_ = os.MkdirAll(filepath.Join(data, "auto-pigeon"), 0o700)
+		_ = os.MkdirAll(filepath.Join(home, ".cache", "mesa_shader_cache"), 0o700)
+		_ = os.WriteFile(filepath.Join(data, "qconsole.log"), []byte("Command line: engine\nConsole initialized.\nHost_Error: the map is missing\n"), 0o600)
+		_ = os.WriteFile(filepath.Join(data, "vkquake0000.png"), []byte("png-0"), 0o600)
+		_ = os.WriteFile(filepath.Join(data, "vkquake0001.png"), []byte("png-1"), 0o600)
+		_ = os.WriteFile(filepath.Join(data, "auto-pigeon", "vkquake0002.png"), []byte("png-2"), 0o600)
+		_ = os.WriteFile(filepath.Join(data, "vkQuake.cfg"), []byte("bind w +forward\n"), 0o600)
+		_ = os.WriteFile(filepath.Join(home, ".cache", "mesa_shader_cache", "index"), []byte("cache"), 0o600)
+		_ = os.Symlink("/etc/hostname", filepath.Join(data, "vkquake0009.png"))
+		fmt.Println("TMPDIR=" + os.Getenv("TMPDIR"))
+		os.Stdout.Sync()
+		if len(rest) > 0 {
+			seconds, _ := strconv.Atoi(rest[0])
+			time.Sleep(time.Duration(seconds) * time.Second)
+		}
+	case "engine-session-big":
+		// A console log longer than the bound on a published file, ending in a
+		// line a reader needs.
+		data := filepath.Join(os.Getenv("HOME"), ".local", "share", "vkQuake")
+		_ = os.MkdirAll(data, 0o700)
+		file, err := os.Create(filepath.Join(data, "qconsole.log"))
+		if err != nil {
+			return 1
+		}
+		block := []byte(strings.Repeat("x", 1023) + "\n")
+		for written := 0; written < 33<<20; written += len(block) {
+			_, _ = file.Write(block)
+		}
+		_, _ = file.WriteString("THE LAST LINE\n")
+		_ = file.Close()
 	case "dump-env":
 		for _, entry := range os.Environ() {
 			fmt.Println(entry)

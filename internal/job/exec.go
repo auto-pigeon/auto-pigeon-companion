@@ -113,6 +113,9 @@ type execution struct {
 	progress *progressTracker
 	// verify is [Options.VerifyProgram].
 	verify func(path string) error
+	// commandLineLimit is how many characters of its command line the engine
+	// keeps, or zero when it is not known to cut one (see cmdline.go).
+	commandLineLimit int
 }
 
 // outcome is what one supervised run produced.
@@ -199,8 +202,18 @@ const raiseWait = 30 * time.Second
 func background(action profile.Action) bool { return action.SessionRole == "" }
 
 func (e *execution) run(ctx context.Context) outcome {
-	command := preview(e.invocation, e.layout, e.action, e.lookupEnv, e.redactor)
+	// An engine that keeps only the start of its command line is started with
+	// a command line that fits, or not at all (AUCOM #7).
+	fit, fitErr := fitCommandLine(e.commandLineLimit, e.invocation.Command.Executable, e.invocation.Command.Args, e.invocation.Command.Env, e.layout)
+	defer fit.Release()
+	runLayout := e.layout
+	runLayout.Temp = fit.Temp
+	command := preview(e.invocation, runLayout, e.action, e.lookupEnv, e.redactor)
 	result := outcome{command: command}
+	if fitErr != nil {
+		result.err = fitErr
+		return result
+	}
 
 	if err := checkExecutable(e.invocation.Command.Executable); err != nil {
 		result.err = err
@@ -218,7 +231,7 @@ func (e *execution) run(ctx context.Context) outcome {
 		return result
 	}
 
-	environment, _ := environmentFor(e.layout, e.invocation.Command.WorkingDir, e.invocation.Command.Env, e.action.Environment, e.lookupEnv)
+	environment, _ := environmentFor(runLayout, e.invocation.Command.WorkingDir, e.invocation.Command.Env, e.action.Environment, e.lookupEnv)
 
 	// exec.Command, not exec.CommandContext: the context still stops this run,
 	// but through signalTree below, so the whole process group goes rather than
