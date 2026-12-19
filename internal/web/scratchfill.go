@@ -289,7 +289,7 @@ func scratchArgLine(arg any) string {
 // notes), so they are the form's: carried over unseen, a copy of a tool went
 // on describing the release it was copied from (NEW_506, #11).
 var formOwned = map[string][]string{
-	"": {"schema_version", "kind", "id", "name", "version", "summary", "description", "source",
+	"": {"kind", "id", "name", "version", "summary", "description", "source",
 		"game_profile", "tool_version", "executables", "actions", "capabilities", "inputs", "steps", "outputs"},
 	"executables": {"name", "title", "file"},
 	"actions": {"id", "title", "capability", "executable", "args", "inputs", "outputs", "options", "roots",
@@ -311,7 +311,11 @@ var formOwned = map[string][]string{
 // called. Written from nothing those guesses are all there is; filled from a
 // tested profile, the tested profile's own answer is the right one.
 var formGuessed = map[string][]string{
-	"":                       {"platforms", "acquisition", "runtime", "engine_version", "publisher", "license"},
+	// schema_version is the oldest document format that has every member the
+	// document uses (`aucom.profile/1.2` for one with an output under the job's
+	// HOME). The form writes a document that uses none of those from scratch and
+	// asks about none of them, so a profile filled into it keeps its own.
+	"":                       {"schema_version", "platforms", "acquisition", "runtime", "engine_version", "publisher", "license"},
 	"actions":                {"working_dir"},
 	"actions.options.values": {"title"},
 	"capabilities":           {"title", "consumes", "produces"},
