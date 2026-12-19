@@ -24,7 +24,7 @@ func engineOutputs() []map[string]any {
 	return []map[string]any{
 		{"name": "engine_console", "title": "Engine console log", "role": "engine.console.log", "base": "home", "path": ".local/share/vkQuake/qconsole.log", "optional": true},
 		{"name": "engine_screenshots", "title": "Screenshots", "role": "engine.screenshot", "base": "home", "path": ".local/share/vkQuake/vkquake*.*", "glob": true, "optional": true},
-		{"name": "engine_game_screenshots", "title": "Screenshots in the game folder", "role": "engine.screenshot", "base": "home", "path": ".local/share/vkQuake/*/vkquake*.*", "glob": true, "optional": true},
+		{"name": "engine_game_screenshots", "title": "Screenshots in the game folder", "role": "engine.screenshot", "base": "home", "path": ".local/share/vkQuake/auto-pigeon/vkquake*.*", "glob": true, "optional": true},
 	}
 }
 
@@ -78,8 +78,8 @@ func waitGone(t *testing.T, path string) {
 }
 
 func TestAnEngineSessionKeepsItsConsoleLogAndScreenshotsAfterItsHomeIsCleanedUp(t *testing.T) {
-	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.session", sessionAction("play", "engine-session")))
-	finished := h.runToEnd(h.helperRequest("test.new1280.session", "play"))
+	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.session", sessionAction("play_map", "engine-session")))
+	finished := h.runToEnd(h.helperRequest("test.new1280.session", "play_map"))
 	if finished.State != Succeeded {
 		t.Fatalf("state = %s, want succeeded (error: %s)", finished.State, finished.Error)
 	}
@@ -132,8 +132,8 @@ func TestKeptEngineFilesAreTheUsersOwnAndPrivate(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("POSIX ownership and modes")
 	}
-	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.owner", sessionAction("play", "engine-session")))
-	finished := h.runToEnd(h.helperRequest("test.new1280.owner", "play"))
+	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.owner", sessionAction("play_map", "engine-session")))
+	finished := h.runToEnd(h.helperRequest("test.new1280.owner", "play_map"))
 	if finished.State != Succeeded {
 		t.Fatalf("state = %s (%s)", finished.State, finished.Error)
 	}
@@ -166,10 +166,10 @@ func TestKeptEngineFilesAreTheUsersOwnAndPrivate(t *testing.T) {
 
 func TestOneJobsEngineFilesAreNeverAnotherJobsArtifacts(t *testing.T) {
 	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.apart",
-		sessionAction("play", "engine-session"),
-		sessionAction("quiet", "echo", "no files at all")))
-	first := h.runToEnd(h.helperRequest("test.new1280.apart", "play"))
-	second := h.runToEnd(h.helperRequest("test.new1280.apart", "quiet"))
+		sessionAction("play_map", "engine-session"),
+		sessionAction("play_package", "echo", "no files at all")))
+	first := h.runToEnd(h.helperRequest("test.new1280.apart", "play_map"))
+	second := h.runToEnd(h.helperRequest("test.new1280.apart", "play_package"))
 	if first.State != Succeeded || second.State != Succeeded {
 		t.Fatalf("states %s, %s (%s %s)", first.State, second.State, first.Error, second.Error)
 	}
@@ -199,8 +199,8 @@ func TestOneJobsEngineFilesAreNeverAnotherJobsArtifacts(t *testing.T) {
 }
 
 func TestAStoppedEngineStillLeavesItsLogBehind(t *testing.T) {
-	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.stop", sessionAction("play", "engine-session", "60")))
-	submitted, err := h.service.Submit(h.helperRequest("test.new1280.stop", "play"))
+	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.stop", sessionAction("play_map", "engine-session", "60")))
+	submitted, err := h.service.Submit(h.helperRequest("test.new1280.stop", "play_map"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,8 +232,8 @@ func TestAStoppedEngineStillLeavesItsLogBehind(t *testing.T) {
 }
 
 func TestAHugeConsoleLogKeepsItsEndAndSaysItWasCut(t *testing.T) {
-	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.big", sessionAction("play", "engine-session-big")))
-	finished := h.runToEnd(h.helperRequest("test.new1280.big", "play"))
+	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.big", sessionAction("play_map", "engine-session-big")))
+	finished := h.runToEnd(h.helperRequest("test.new1280.big", "play_map"))
 	if finished.State != Succeeded {
 		t.Fatalf("state = %s (%s)", finished.State, finished.Error)
 	}
@@ -284,7 +284,7 @@ func deepStore(t *testing.T, extra int) func(*Options) {
 }
 
 func playAction(mapName string) fixtureAction {
-	action := sessionAction("play", "engine-session")
+	action := sessionAction("play_map", "engine-session")
 	action.Args = []any{helperFlag, "engine-session", "+map", mapName, "-basedir", ".", "-game", "auto-pigeon", "-condebug"}
 	return action
 }
@@ -304,7 +304,7 @@ func tempReported(t *testing.T, h *harness, id string) string {
 func TestAnEnginePathThatFitsKeepsTheJobsOwnTemp(t *testing.T) {
 	exe := limitedEngine(t)
 	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.fits", playAction("new310-sealed")))
-	request := h.helperRequest("test.new1280.fits", "play")
+	request := h.helperRequest("test.new1280.fits", "play_map")
 	request.Executables = map[string]string{"helper": exe}
 	finished := h.runToEnd(request)
 	if finished.State != Succeeded {
@@ -324,7 +324,7 @@ func TestADeepEnginePathGetsAShortTempAndTheWholeMapName(t *testing.T) {
 	t.Setenv("XDG_RUNTIME_DIR", runtimeDir)
 	name := "new310-sealed-with-a-longer-name"
 	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.deep", playAction(name)), deepStore(t, 150))
-	request := h.helperRequest("test.new1280.deep", "play")
+	request := h.helperRequest("test.new1280.deep", "play_map")
 	request.Executables = map[string]string{"helper": exe}
 	finished := h.runToEnd(request)
 	if finished.State != Succeeded {
@@ -372,7 +372,7 @@ func TestAnEngineLineThatCannotFitIsRefusedByNameBeforeItStarts(t *testing.T) {
 	t.Setenv("XDG_RUNTIME_DIR", runtimeDir)
 	long := "m" + strings.Repeat("x", 230)
 	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.refuse", playAction(long)))
-	request := h.helperRequest("test.new1280.refuse", "play")
+	request := h.helperRequest("test.new1280.refuse", "play_map")
 	request.Executables = map[string]string{"helper": exe}
 	finished := h.runToEnd(request)
 
@@ -400,7 +400,7 @@ func TestAnEngineNobodyMeasuredIsNotHeldToAGuessedLimit(t *testing.T) {
 	delete(commandLineLimits, "test-engine")
 	long := "m" + strings.Repeat("x", 230)
 	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.unmeasured", playAction(long)))
-	request := h.helperRequest("test.new1280.unmeasured", "play")
+	request := h.helperRequest("test.new1280.unmeasured", "play_map")
 	request.Executables = map[string]string{"helper": exe}
 	if finished := h.runToEnd(request); finished.State != Succeeded {
 		t.Fatalf("state = %s (%s): an unmeasured engine must start as it always did", finished.State, finished.Error)
@@ -422,7 +422,7 @@ func TestAProgramPathThatIsItselfTooLongIsRefusedAndNamed(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.longpath", playAction("start")))
-	request := h.helperRequest("test.new1280.longpath", "play")
+	request := h.helperRequest("test.new1280.longpath", "play_map")
 	request.Executables = map[string]string{"helper": exe}
 	finished := h.runToEnd(request)
 	if finished.State != Failed || finished.FailureClass != failure.CommandLineTooLong {

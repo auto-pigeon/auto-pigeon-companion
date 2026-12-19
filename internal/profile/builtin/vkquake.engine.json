@@ -158,7 +158,7 @@
           "title": "Screenshots in the game folder",
           "role": "engine.screenshot",
           "base": "home",
-          "path": ".local/share/vkQuake/*/vkquake*.*",
+          "path": ".local/share/vkQuake/{runtime.mod_name}/vkquake*.*",
           "glob": true,
           "optional": true
         }
@@ -243,7 +243,7 @@
           "title": "Screenshots in the game folder",
           "role": "engine.screenshot",
           "base": "home",
-          "path": ".local/share/vkQuake/*/vkquake*.*",
+          "path": ".local/share/vkQuake/{runtime.package_name}/vkquake*.*",
           "glob": true,
           "optional": true
         }
@@ -321,15 +321,6 @@
           "role": "engine.screenshot",
           "base": "home",
           "path": ".local/share/vkQuake/vkquake*.*",
-          "glob": true,
-          "optional": true
-        },
-        {
-          "name": "engine_game_screenshots",
-          "title": "Screenshots in the game folder",
-          "role": "engine.screenshot",
-          "base": "home",
-          "path": ".local/share/vkQuake/*/vkquake*.*",
           "glob": true,
           "optional": true
         }
@@ -423,7 +414,7 @@
           "title": "Screenshots in the game folder",
           "role": "engine.screenshot",
           "base": "home",
-          "path": ".local/share/vkQuake/*/vkquake*.*",
+          "path": ".local/share/vkQuake/{runtime.mod_name}/vkquake*.*",
           "glob": true,
           "optional": true
         }

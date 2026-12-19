@@ -1078,7 +1078,10 @@ func (a Action) validate(c *collector, executables map[string]bool, capabilities
 	// writes into. Catching this here rather than at run time turns "the build
 	// failed with a permission error after four minutes of compiling" into a
 	// message at import.
-	if len(a.Outputs) > 0 {
+	//
+	// An output under the job's HOME is written into the job's own scratch
+	// directory and needs no root.
+	if hasOutputsInWorkingDir(a.Outputs) {
 		writeRoot := RootWorkspace
 		if a.WorkingDir != nil && a.WorkingDir.Root != "" {
 			writeRoot = a.WorkingDir.Root
@@ -1096,6 +1099,17 @@ func (a Action) validate(c *collector, executables map[string]bool, capabilities
 			})
 		}
 	}
+}
+
+// hasOutputsInWorkingDir reports whether any output is written relative to the
+// action's working directory, which is what needs write access to its root.
+func hasOutputsInWorkingDir(outputs []OutputSpec) bool {
+	for _, o := range outputs {
+		if o.OutputBase() == BaseWorkingDir {
+			return true
+		}
+	}
+	return false
 }
 
 // validateNamed runs a per-item validation and reports duplicate names, which
