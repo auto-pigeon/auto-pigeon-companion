@@ -641,7 +641,11 @@ func jobArtifacts(env *Env, args []string) int {
 			fmt.Fprintf(env.Stdout, "%-16s  %s\n", artifact.Name, state)
 			continue
 		}
-		fmt.Fprintf(env.Stdout, "%-16s  %8d  %s  %s\n", artifact.Name, artifact.Size, artifact.SHA256, artifact.Path)
+		note := ""
+		if artifact.Truncated {
+			note = "  (too long: only the end was kept)"
+		}
+		fmt.Fprintf(env.Stdout, "%-16s  %8d  %s  %s%s\n", artifact.Name, artifact.Size, artifact.SHA256, artifact.Path, note)
 	}
 	return 0
 }

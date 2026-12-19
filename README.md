@@ -676,6 +676,32 @@ curl -fsS -H "X-AUCOM-Token: $token" -OJ "$api/api/v1/build/runs/<build id>/outp
 $ companion job show <job id> --json | jq .recovery    # what start-up decided about a job left unfinished
 ```
 
+**When a game does not start, its own log is kept.** A vkQuake game is started
+with `-condebug`, and its job keeps the engine's `qconsole.log` — and any
+screenshot you took in the game — after the game ends or is stopped, even though
+the game's scratch folder is deleted with the job:
+
+```console
+$ companion job artifacts <job id>
+engine_console       1843  sha256:9c1f…  …/jobs/<job id>/artifacts/engine_console/qconsole.log
+engine_screenshots 412907  sha256:5ab2…  …/jobs/<job id>/artifacts/engine_screenshots/vkquake0000.png
+```
+
+A very long log keeps its last 32 MiB and says it was cut. This is Linux: on
+Windows and macOS vkQuake writes its log somewhere else, and the Companion does
+not look for it there yet.
+
+**A long folder path no longer cuts a map name short.** vkQuake keeps only the
+first 255 characters of its command line, and the AppImage's own unpacking folder
+is part of it. The Companion gives the game a short working folder when the line
+would not fit, and refuses to start it — naming the part that is too long and
+what to shorten — when nothing can make it fit, instead of loading the wrong map:
+
+```console
+$ companion engine run auto-pigeon.engine.vkquake --action play_map …
+job: vkQuake-1.36.0-x86_64.AppImage keeps only the first 255 characters of its command line and this one is 301 …
+```
+
 **A map file of your own.** **My Maps › On this computer › Choose a map file…**
 opens Build & Run on that file. Nothing is uploaded and the file is only read.
 

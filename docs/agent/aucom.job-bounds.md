@@ -183,3 +183,36 @@ a pid read out of a record: a copied store has every pid the original has.
   not detach engine children to escape it.
 - **Test seam:** `Options.ToolTimeout` replaces the tool hour, never a session's (a session has no default to
   replace), so a test shows both halves without waiting: `internal/job/session_bound_test.go`.
+
+## AN ENGINE'S COMMAND LINE FITS ITS 255 CHARACTERS OR THE JOB IS REFUSED; ITS CONSOLE LOG AND SCREENSHOTS ARE KEPT (`NEW_1280`, AUCOM #7, #15)
+
+- **The cut is the engine's, and it is silent.** vkQuake keeps the first 255 characters of its whole command line,
+  its own program path included. Measured on vkQuake 1.36.0 (the engine prints the line it kept as `Command line:`):
+  with a 170-character `TMPDIR` the AppImage's `AppRun` path alone is about 230 characters, the engine echoed exactly
+  255 and ended `-basedir . -ga`, so `-game auto-pigeon -condebug` never arrived; with a 13-character `TMPDIR` the
+  whole 122-character line arrived. `NEW_310` saw `+map new3`, `244F` saw `+ma`.
+- **One place decides it:** `fitCommandLine` in `internal/job/cmdline.go`, called by `execution.run` before the
+  process is started, for an engine whose profile `runtime` is in `commandLineLimits` (only `vkquake` today: a limit
+  nobody measured is a guess, and a refusal made on a guess stops a game that would have started). Order: the
+  profile keeps its arguments short (`-basedir .`, the working directory is the game root, which is what join
+  already did); if the line still does not fit and the program is an extract-and-run AppImage, `TMPDIR` is a short
+  symlink (`$XDG_RUNTIME_DIR/aucom-<8 hex>`, else the system temp) to the job's own `tmp`, removed when the run ends;
+  if it still does not fit, the job is **refused before it starts** with `failure.CommandLineTooLong` and a sentence
+  naming the limit, the length, the long argument(s) and what to shorten. Never truncate, never rename a map to make
+  it fit.
+- **A new engine joins the table only with a measurement** (the engine's own echo of its command line, for a long
+  path and a short one), recorded here. Windows is not covered: its engines are not AppImages and nobody has
+  measured one.
+- **The console log and screenshots are declared, not hunted for.** `OutputSpec.Base == "home"` (profile schema
+  `aucom.profile/1.2`) makes a path relative to the job's own HOME, which an engine session is started with and which
+  is deleted with the job; `glob` makes the last element a pattern. `collect` (`internal/job/workspace.go`) publishes
+  them with the same containment check as every output (inside the job's HOME; a link is refused for a named output
+  and skipped for a pattern match), mode 0600 in 0700 directories, owned by the user running the Companion. A HOME
+  output needs no `roots` entry: the HOME is the job's scratch, not the user's. vkQuake 1.36.0 on Linux keeps
+  `qconsole.log` at `~/.local/share/vkQuake/qconsole.log` (observed, with `-condebug`); its screenshots are declared
+  at `.../vkQuake/vkquake*.*` and in the game folder, by upstream's naming, and are **not observed**, because a
+  software Vulkan run was too slow to reach one. The Windows and macOS locations are not declared (the output is
+  optional, so it is recorded absent there): an open item, not a claim.
+- **Bounds:** a published HOME file keeps its last `maxHomeOutputBytes` (32 MiB) and says so (`Artifact.Truncated`);
+  a pattern publishes at most `maxGlobFiles` (32), the highest names, because screenshots count upwards. Artifacts
+  are collected whatever the outcome: a stopped session keeps its log, which is when it is needed.
