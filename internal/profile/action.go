@@ -96,6 +96,19 @@ func (e Executable) validate(c *collector) {
 	})
 }
 
+// fillPlaceholders is the template with each reference replaced by filler.
+func fillPlaceholders(t template, filler string) string {
+	var b strings.Builder
+	for _, p := range t.parts {
+		if p.isRef {
+			b.WriteString(filler)
+		} else {
+			b.WriteString(p.literal)
+		}
+	}
+	return b.String()
+}
+
 func stripPlaceholders(t template) string {
 	var b strings.Builder
 	for _, p := range t.parts {
@@ -407,9 +420,12 @@ func (o OutputSpec) validate(c *collector, s scope) {
 			return
 		}
 		scope{options: s.options, runtime: s.runtime}.check(c, t)
-		checkRelativePath(c, stripPlaceholders(t), true)
+		// A placeholder stands for one path element here, so a whole segment
+		// that is one (`…/{runtime.mod_name}/…`) is not an empty segment.
+		// Where the value goes is checked again once it is known.
+		checkRelativePath(c, fillPlaceholders(t, "x"), true)
 		if o.Glob {
-			checkOutputPattern(c, o.Path)
+			checkOutputPattern(c, fillPlaceholders(t, "x"))
 		}
 	})
 }
