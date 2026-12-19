@@ -13,7 +13,7 @@ import (
 // Confusing the two is the classic forward-compatibility bug: a reader that
 // treats "I don't know this profile version" as "I don't know this format"
 // refuses documents it could have read perfectly well.
-const SchemaVersion = "aucom.profile/1.1"
+const SchemaVersion = "aucom.profile/1.2"
 
 // SupportedSchemaVersions is every document format this build can read, oldest
 // first. A document naming anything else is refused by name rather than being

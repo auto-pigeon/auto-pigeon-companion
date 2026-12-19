@@ -36,9 +36,10 @@ func TestAnOutputUnderTheJobsHomeIsAcceptedAndResolvesThere(t *testing.T) {
 		t.Fatalf("a 1.2 document with a HOME output was refused: %v", err)
 	}
 	invocation, err := Resolve(decoded, "go", Request{
-		Platform: Platform{OS: "linux", Arch: "amd64"},
-		Roots:    map[string]string{RootWorkspace: "/job/workspace"},
-		Home:     "/job/home",
+		Platform:    Platform{OS: "linux", Arch: "amd64"},
+		Roots:       map[string]string{RootWorkspace: "/job/workspace"},
+		Executables: map[string]string{"cc": "/usr/bin/cc"},
+		Home:        "/job/home",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -50,13 +51,18 @@ func TestAnOutputUnderTheJobsHomeIsAcceptedAndResolvesThere(t *testing.T) {
 		t.Errorf("shots resolves to %q", got)
 	}
 
-	// With no job to give it a HOME, there is nowhere to put it, and that is
-	// said rather than a path invented.
-	if _, err := Resolve(decoded, "go", Request{
-		Platform: Platform{OS: "linux", Arch: "amd64"},
-		Roots:    map[string]string{RootWorkspace: "/job/workspace"},
-	}); err == nil || !strings.Contains(err.Error(), "HOME") {
-		t.Errorf("err = %v, want a refusal naming the job's HOME", err)
+	// With no job to give it a HOME — a preview — the path is a placeholder
+	// that is not a directory anywhere, never a guess.
+	preview, err := Resolve(decoded, "go", Request{
+		Platform:    Platform{OS: "linux", Arch: "amd64"},
+		Roots:       map[string]string{RootWorkspace: "/job/workspace"},
+		Executables: map[string]string{"cc": "/usr/bin/cc"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := preview.Outputs["log"]; !strings.HasPrefix(got, "<the job's HOME>") {
+		t.Errorf("a preview resolves the log to %q, want an obvious placeholder", got)
 	}
 }
 

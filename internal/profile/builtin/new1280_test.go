@@ -21,7 +21,8 @@ func vkquakeRequest(game, home string) profile.Request {
 		Roots: map[string]string{
 			profile.RootGame: game, profile.RootContent: filepath.Join(game, "auto-pigeon"),
 		},
-		Home: home,
+		Home:        home,
+		Executables: map[string]string{"engine": "/opt/vkquake/vkquake"},
 		Runtime: map[string]string{
 			"map_name": "new310-sealed", "mod_name": "auto-pigeon", "package_name": "auto-pigeon",
 			"server_host": "203.0.113.4", "server_port": "26000",

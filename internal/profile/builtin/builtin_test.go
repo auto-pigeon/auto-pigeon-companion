@@ -29,8 +29,12 @@ func TestEveryBuiltinDocumentIsValidAndDigestible(t *testing.T) {
 		if !strings.HasPrefix(e.Digest, "sha256:") {
 			t.Errorf("%s has no digest", e.File)
 		}
-		if meta.SchemaVersion != profile.SchemaVersion {
-			t.Errorf("%s declares %q, not the current schema version", e.File, meta.SchemaVersion)
+		// A document declares the oldest format that has everything it uses
+		// (1.2 for one with an output under the job's HOME), and a build reads
+		// every format up to the current one: nothing it ships may name a
+		// format it does not read, or one newer than the one it writes.
+		if !profile.SchemaSupported(meta.SchemaVersion) || meta.SchemaVersion > profile.SchemaVersion {
+			t.Errorf("%s declares %q; this build writes %q and reads %v", e.File, meta.SchemaVersion, profile.SchemaVersion, profile.SupportedSchemaVersions)
 		}
 		if !strings.HasPrefix(meta.ID, "auto-pigeon.") {
 			t.Errorf("%s has the id %q; a document that ships inside this binary is published by "+

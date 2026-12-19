@@ -435,10 +435,14 @@ func resolveOutputs(action Action, env Env, workingDir, home string, inputs map[
 		}
 		base := workingDir
 		if out.OutputBase() == BaseHome {
-			if strings.TrimSpace(home) == "" {
-				return nil, nil, fmt.Errorf("the output %q is relative to the job's HOME, and there is no job to give it one", out.Name)
-			}
+			// A preview, a validation or a profile page has no job, and so no
+			// HOME to name. The path is then a placeholder that is not a
+			// directory anywhere, so that nothing can mistake it for one: only
+			// a job gives it a place, and a job always has one.
 			base = home
+			if strings.TrimSpace(home) == "" {
+				base = "<the job's HOME>"
+			}
 		}
 		outputs[out.Name] = filepath.Join(base, filepath.FromSlash(rendered))
 		if out.Optional {
