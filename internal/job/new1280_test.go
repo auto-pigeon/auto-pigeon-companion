@@ -271,10 +271,25 @@ func limitedEngine(t *testing.T) string {
 	return link
 }
 
+// shortDir is a private directory with a short path. t.TempDir is named after
+// the test, which is longer than the paths these tests are about.
+func shortDir(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("/tmp", "j")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	return dir
+}
+
+// shortStore opens a job store under a short path.
+func shortStore(t *testing.T) func(*Options) { return deepStore(t, 0) }
+
 // deepStore opens a job store under a path of the given extra length.
 func deepStore(t *testing.T, extra int) func(*Options) {
 	return func(o *Options) {
-		root := filepath.Join(t.TempDir(), strings.Repeat("d", extra), "jobs")
+		root := filepath.Join(shortDir(t), strings.Repeat("d", extra), "jobs")
 		store, err := OpenStore(root)
 		if err != nil {
 			t.Fatal(err)
@@ -303,7 +318,7 @@ func tempReported(t *testing.T, h *harness, id string) string {
 
 func TestAnEnginePathThatFitsKeepsTheJobsOwnTemp(t *testing.T) {
 	exe := limitedEngine(t)
-	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.fits", playAction("new310-sealed")))
+	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.fits", playAction("new310-sealed")), shortStore(t))
 	request := h.helperRequest("test.new1280.fits", "play_map")
 	request.Executables = map[string]string{"helper": exe}
 	finished := h.runToEnd(request)
@@ -317,10 +332,7 @@ func TestAnEnginePathThatFitsKeepsTheJobsOwnTemp(t *testing.T) {
 
 func TestADeepEnginePathGetsAShortTempAndTheWholeMapName(t *testing.T) {
 	exe := limitedEngine(t)
-	runtimeDir := t.TempDir()
-	if err := os.Chmod(runtimeDir, 0o700); err != nil {
-		t.Fatal(err)
-	}
+	runtimeDir := shortDir(t)
 	t.Setenv("XDG_RUNTIME_DIR", runtimeDir)
 	name := "new310-sealed-with-a-longer-name"
 	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.deep", playAction(name)), deepStore(t, 150))
@@ -367,11 +379,10 @@ func TestADeepEnginePathGetsAShortTempAndTheWholeMapName(t *testing.T) {
 
 func TestAnEngineLineThatCannotFitIsRefusedByNameBeforeItStarts(t *testing.T) {
 	exe := limitedEngine(t)
-	runtimeDir := t.TempDir()
-	_ = os.Chmod(runtimeDir, 0o700)
+	runtimeDir := shortDir(t)
 	t.Setenv("XDG_RUNTIME_DIR", runtimeDir)
 	long := "m" + strings.Repeat("x", 230)
-	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.refuse", playAction(long)))
+	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.refuse", playAction(long)), shortStore(t))
 	request := h.helperRequest("test.new1280.refuse", "play_map")
 	request.Executables = map[string]string{"helper": exe}
 	finished := h.runToEnd(request)
@@ -399,7 +410,7 @@ func TestAnEngineNobodyMeasuredIsNotHeldToAGuessedLimit(t *testing.T) {
 	exe := limitedEngine(t)
 	delete(commandLineLimits, "test-engine")
 	long := "m" + strings.Repeat("x", 230)
-	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.unmeasured", playAction(long)))
+	h := newHarness(t, fixtureEngineProfile(t, "test.new1280.unmeasured", playAction(long)), shortStore(t))
 	request := h.helperRequest("test.new1280.unmeasured", "play_map")
 	request.Executables = map[string]string{"helper": exe}
 	if finished := h.runToEnd(request); finished.State != Succeeded {
