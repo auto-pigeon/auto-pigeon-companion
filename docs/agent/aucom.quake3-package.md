@@ -30,6 +30,7 @@ paths:
   - internal/cli/package_map_cmd.go
   - internal/web/q3package.go
   - internal/web/assets/q3package.js
+  - internal/web/testdata/realprocess/**
 prerequisites:
   - aucom.quake3-maturity
 ---
@@ -197,6 +198,47 @@ that would install or start an engine (`errPlayIsNotForQuake3`,
 `playrun.ErrQuake3BuildsOnly`): it stages a loose level into a mod folder, which is
 not how a Quake III map is played, and the grants are asked only here. Do not teach
 it to package; the panel is the one place that does.
+
+## The install target after an engine re-bind is witnessed in a real process (NEW_1298, AUCOM #53)
+
+`rebind_test.go` and `testdata/q3package.check.mjs` prove the page's re-read in-process: a handler, and a page with a
+stubbed `fetch`. They cannot show the shipped binary, a real `visibilitychange` or a real width.
+`internal/web/testdata/realprocess/package-rebind.mjs` can, and it is **not** part of `go test ./...`: it builds the native
+`companion` and the CLI fixture binary, starts a real `companion serve` on a task-owned HOME and XDG tree, makes a real
+build with `companion build run` (the Q3Map2 stand-in of `internal/cli/q3fixture_test.go`, run through a link named
+`q3map2`), opens the build from *Builds on this machine*, writes the package with the page's own button, and drives
+Chrome through AUT's `scripts/aup/lib/cdp.mjs`.
+
+- **Re-bind from outside.** `companion engine bind` in another OS process moves the engine from folder A to a folder B whose
+  name has a space. The page is hidden by opening a second tab and brought back by activating the first, so Chrome raises
+  the `visibilitychange`. Required: before the return the hint still names A; after it, the hint and the install preview
+  name B; **one** Install press writes one new `.pk3` under B's `baseq3`, the bytes are the package the page showed, and A's
+  tree is unchanged (a digest listing, not a count).
+- **Controls.** No re-bind (A stays, the package lands in A, B is untouched); a re-bind the CLI refuses (a folder that is not
+  there: the hint stays A); the engine's program moved away (no engine stays selected, the page asks for a ready one and links
+  to Profiles, Install and the preview are off, nothing is written); and a re-bind with **no** foreground return, where
+  Install re-reads first and stops with B named and `Nothing was written` (the second press installs into B).
+- **Widths.** Every case runs at 390 CSS px (`Emulation.setDeviceMetricsOverride`, because headless Chrome's smallest window
+  is 500) and at 1280, each in a **fresh browser profile**. The lane asserts the viewport it really has (`innerWidth`, the
+  layout width after a 15 px classic scrollbar, `visualViewport`, device pixel ratio 1), that the install row is visible, that
+  its button is inside the layout width, that the page does not scroll sideways and that nothing in the panel pokes out. Each
+  Install is a real pointer press after `elementFromPoint` says the button is the thing under it.
+- **Red control.** A binary with the two listeners removed from `q3package.js` fails the lane at "the hint names B". Run
+  it that way after any change to the re-read.
+
+Run it through Fleet on the host whose browser is the evidence, from the repository root, with `--exact-machine-reason` (it
+needs that host's own Chrome and ports) and, from a checkout, `--in-place`:
+
+```sh
+python3 ../auto-pigeon-tools/scripts/fleet.py test --task <task> --run-dir $MAPPER_ROOT/LLM/runs/auto-pigeon-tools/managed-tests \
+  --exact-machine-reason "native browser and real-process witness" --in-place -- \
+  node internal/web/testdata/realprocess/package-rebind.mjs --out $MAPPER_ROOT/LLM/runs/auto-pigeon/<task>
+```
+
+It writes `evidence.json` (the pinned binary digests, the server's pid, every check with its detail) and screenshots under
+`--out`, with the scratch tree replaced by `<work>`. `--only rebind,stale,control,invalid` selects cases and `--rebuild`
+rebuilds the two binaries. What it does not show: a real Quake III engine starting (the engine is the Companion's own fixture
+profile, and the game folders hold a placeholder file), a signed-in account, or Windows and macOS.
 
 ## What is not established
 
