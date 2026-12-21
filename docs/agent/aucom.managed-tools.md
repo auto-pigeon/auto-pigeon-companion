@@ -71,6 +71,21 @@ update belongs to `NEW_368`, which consumes this coordinator and its verificatio
     the newest verified release beside it (never into the folder), keeps the old one until that has arrived,
     then prunes it. A person's own programs are not judged. This is identity against what was installed, not
     against someone who can rewrite the record too (T55).
+4b. **A folder the person chose is held to its own file list (AUCOM #14, NEW_1339).** An official archive's
+    `MANIFEST.json` lists every other file with size and SHA-256. When a program is in a `user_path` folder
+    that still carries one with an official archive schema — the program's own folder or up to three above
+    it — `managedtools.VerifyProgramEvidence` (the same hook as 4a, so `toolchain check`, a probe, `Compatible`
+    and every run) hashes **every** file the list names, in its order, and refuses the first that is missing,
+    not a regular file, reached through a link that leaves the folder, a different size or a different
+    SHA-256, naming that file; and a program the list does not name. Not compared: permission bits (the
+    resolver already refuses a program that is not executable) and files the list does not name. A folder with
+    no such list is the **legacy path**: accepted as before, the person is the authority. A `MANIFEST.json`
+    that is not JSON or names another schema is somebody else's document and no declaration; one of ours that
+    cannot be read is refused. Case-insensitive file systems compare the program's spelling folded. What
+    passed is recorded: `command.program` of the job (`aucom.job/1.7`) carries `sha256`, `size`, `basis`
+    (`install_record`, `manifest`, `none`) and `files`, the digest of the very bytes the check read. It is
+    asked again before every start, never cached. Residual: a file swapped in the instants between that read
+    and the operating system's `exec` is not caught (T55's class, and a user folder is writable by its owner).
 5. **Bind only what nobody chose.** `web.bindManaged` rebinds a profile only when it is unbound,
    has no programs, or is already `managed_official`; all of a tool's profiles in one
    `binding.Update`. A person's own program clears `managed` and is never replaced; Settings and

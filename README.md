@@ -519,6 +519,20 @@ $ companion job run --profile auto-pigeon.ericw-tools.auto-pigeon-build.q1 --act
     --input source_map="$PWD/level.map" --root content_root="$PWD" --wait
 ```
 
+A folder you unpacked yourself still carries the `MANIFEST.json` the archive
+shipped, which lists every file with its size and SHA-256. While it is there,
+`toolchain check` and every job hold the programs to it: a file that was changed,
+removed or swapped (a compiler with a byte appended, a missing
+`libembree4.so.4`) is reported by name and nothing is started. A folder without
+it is accepted as before. Each job records the SHA-256 of the program it
+started:
+
+```console
+$ companion toolchain check auto-pigeon.ericw-tools.auto-pigeon-build.q1
+$ companion job show --json "$JOB_ID" | jq .command.program
+{ "sha256": "sha256:…", "size": 5242880, "basis": "manifest", "files": 25 }
+```
+
 The Quake 1 compile step passes `-forcegoodtree` by default (**Careful tree
 build**, under the advanced options): the quicker tree build can report a leak
 on a map that is sealed. To compare with it off for one build:
