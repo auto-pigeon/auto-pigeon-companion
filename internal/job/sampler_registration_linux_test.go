@@ -24,9 +24,15 @@ type registrationBarrier struct {
 	reached []string
 	arrived chan string
 	release chan struct{}
+	once    sync.Once
 }
 
-func newRegistrationBarrier(h *harness) *registrationBarrier {
+// open lets every held job through. It is safe to call twice, and a cleanup
+// calls it too: a test that fails while holding a job must not leave the
+// service's Close waiting for a worker nobody will release.
+func (b *registrationBarrier) open() { b.once.Do(func() { close(b.release) }) }
+
+func newRegistrationBarrier(t *testing.T, h *harness) *registrationBarrier {
 	b := &registrationBarrier{arrived: make(chan string, 8), release: make(chan struct{})}
 	h.service.beforeSamplerRegistered = func(id string) {
 		b.mu.Lock()
@@ -35,6 +41,7 @@ func newRegistrationBarrier(h *harness) *registrationBarrier {
 		b.arrived <- id
 		<-b.release
 	}
+	t.Cleanup(b.open)
 	return b
 }
 
@@ -70,7 +77,7 @@ func (h *harness) registered(id string) bool {
 
 func TestRunningIsNotPublishedUntilTheSamplerIsRegistered(t *testing.T) {
 	h := newHarness(t, fixtureProfile(t, "test.sampler.order", modeAction("hold", "sleep", "30")))
-	barrier := newRegistrationBarrier(h)
+	barrier := newRegistrationBarrier(t, h)
 
 	job, err := h.service.Submit(h.helperRequest("test.sampler.order", "hold"))
 	if err != nil {
@@ -96,7 +103,7 @@ func TestRunningIsNotPublishedUntilTheSamplerIsRegistered(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 
-	close(barrier.release)
+	barrier.open()
 	running := waitForState(t, h, job.ID, Running)
 	if view := h.service.Live(running); view.Resources == nil {
 		t.Fatalf("a job read as Running has no resource reading")
@@ -131,7 +138,7 @@ func TestRunningIsNotPublishedUntilTheSamplerIsRegistered(t *testing.T) {
 
 func TestAShortLivedJobRegistersItsSamplerOnceAndLeavesNoneBehind(t *testing.T) {
 	h := newHarness(t, fixtureProfile(t, "test.sampler.quick", modeAction("quick", "exit", "0")))
-	barrier := newRegistrationBarrier(h)
+	barrier := newRegistrationBarrier(t, h)
 
 	job, err := h.service.Submit(h.helperRequest("test.sampler.quick", "quick"))
 	if err != nil {
@@ -143,7 +150,7 @@ func TestAShortLivedJobRegistersItsSamplerOnceAndLeavesNoneBehind(t *testing.T) 
 	if got, _ := h.service.Get(job.ID); got.State == Running {
 		t.Fatalf("job is Running before its sampler is registered")
 	}
-	close(barrier.release)
+	barrier.open()
 
 	ended := h.waitFor(job.ID)
 	if ended.State != Succeeded {
@@ -162,7 +169,7 @@ func TestAShortLivedJobRegistersItsSamplerOnceAndLeavesNoneBehind(t *testing.T) 
 
 func TestAJobCancelledWhileItsSamplerIsBeingRegisteredEndsCancelledAndCleansUp(t *testing.T) {
 	h := newHarness(t, fixtureProfile(t, "test.sampler.cancel", modeAction("hold", "sleep", "30")))
-	barrier := newRegistrationBarrier(h)
+	barrier := newRegistrationBarrier(t, h)
 
 	first, err := h.service.Submit(h.helperRequest("test.sampler.cancel", "hold"))
 	if err != nil {
@@ -188,7 +195,7 @@ func TestAJobCancelledWhileItsSamplerIsBeingRegisteredEndsCancelledAndCleansUp(t
 		t.Fatal(err)
 	}
 
-	close(barrier.release)
+	barrier.open()
 	for _, id := range []string{first.ID, queued.ID} {
 		if ended := h.waitFor(id); ended.State != Cancelled {
 			t.Errorf("job %s ended %s, want cancelled", id, ended.State)
