@@ -95,9 +95,10 @@ func (m *realProcessMachine) environment() []string {
 		"PATH="+m.spies+string(os.PathListSeparator)+"/usr/bin:/bin")
 }
 
-// command is `companion --config <task-owned config> <args>`.
+// command is `companion <args>`, in the machine's own environment: the
+// configuration is the one under its XDG_CONFIG_HOME.
 func (m *realProcessMachine) command(args ...string) *exec.Cmd {
-	command := exec.Command(m.program, append([]string{"--config", filepath.Join(m.configDir(), "config.json")}, args...)...)
+	command := exec.Command(m.program, args...)
 	command.Env = m.environment()
 	command.Dir = m.home
 
