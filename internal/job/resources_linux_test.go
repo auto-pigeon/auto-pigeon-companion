@@ -118,6 +118,11 @@ func TestTheSamplerMeasuresTheToolsOwnTreeBusyThenQuiet(t *testing.T) {
 	compared := false
 	deadline := time.Now().Add(20 * time.Second)
 	for time.Now().Before(deadline) {
+		// The output is read on both sides of the live view: a line that landed
+		// between the two reads would make the view's last-output time older than
+		// the stdout it is compared with, and the silence below would look like it
+		// moved by a millisecond (seen twice in 50 runs on ubuntu26-64gb).
+		before := h.mustLogLive(tree.ID)
 		view := liveOf(t, h, tree.ID)
 		if view.Resources == nil {
 			t.Fatalf("a running tool has no resource reading")
@@ -130,6 +135,7 @@ func TestTheSamplerMeasuresTheToolsOwnTreeBusyThenQuiet(t *testing.T) {
 			t.Fatalf("reading scope %q, logical cpus %d", r.Scope, r.LogicalCPUs)
 		}
 		stdout := h.mustLogLive(tree.ID)
+		settled := stdout == before
 		quiet := strings.Contains(stdout, "burned")
 		if pids := pidsOf(stdout); !quiet && len(pids) == 2 {
 			window.read(t, pids)
@@ -139,7 +145,7 @@ func TestTheSamplerMeasuresTheToolsOwnTreeBusyThenQuiet(t *testing.T) {
 				busiest = *r.CPUPercent
 				busyRSS = *r.RSSBytes
 			}
-			if quiet && strings.Count(stdout, "burned") == 2 && !strings.Contains(stdout, "done") && time.Since(view.Now) < time.Second {
+			if quiet && settled && strings.Count(stdout, "burned") == 2 && !strings.Contains(stdout, "done") && time.Since(view.Now) < time.Second {
 				if *r.CPUPercent < quietest {
 					quietest = *r.CPUPercent
 				}

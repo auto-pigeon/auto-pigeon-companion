@@ -237,7 +237,14 @@ func TestEveryReaderOfARunningJobFindsItsResourceReading(t *testing.T) {
 			if got.State == Running {
 				seen = true
 				if view := h.service.Live(got); view.Resources == nil {
-					t.Fatalf("job %s read Running, and its live view has no resources", job.ID)
+					// The record read above is a moment old: a job that ended
+					// since has dropped its sampler and the stale copy holds no
+					// summary yet. Only a job still Running owes a reading.
+					if again, err := h.service.Get(job.ID); err != nil {
+						t.Fatal(err)
+					} else if again.State == Running {
+						t.Fatalf("job %s read Running, and its live view has no resources", job.ID)
+					}
 				}
 			}
 			if got.State.Terminal() {
