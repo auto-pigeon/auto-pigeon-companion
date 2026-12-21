@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -399,4 +400,18 @@ func TestAnEnginePublicationThatChangedSinceTheReviewIsNotInstalled(t *testing.T
 	if _, next := steps(t, body); next != "engine_executable" {
 		t.Fatalf("after install the next step is %q", next)
 	}
+}
+
+// AUCOM #27 (NEW_1341): `game open` starts no second browser for a Companion
+// that has a page, so the open Games page notices a delivered join link by
+// itself (testdata/gameslink.check.mjs runs the shipped games.js).
+func TestAnOpenPageNoticesAJoinLinkDeliveredToIt(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node is not installed; the Games page's link watcher was NOT exercised")
+	}
+	out, err := exec.Command("node", "testdata/gameslink.check.mjs").CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	t.Logf("%s", out)
 }

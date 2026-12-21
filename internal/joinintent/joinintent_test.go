@@ -118,3 +118,62 @@ func TestARefusedTicketIsNotKeptButATransientFailureIs(t *testing.T) {
 		t.Fatal("a refused one-use ticket was presented a second time")
 	}
 }
+
+// AUCOM #27 (NEW_1341): `game open` starts no browser for a Companion that has
+// a page, so an open page asks WHEN the waiting link arrived — and asking must
+// spend nothing.
+func TestAnOpenPageCanAskWhenALinkArrivedWithoutSpendingIt(t *testing.T) {
+	path := joinintent.Path(t.TempDir())
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+
+	if !joinintent.Peek(path, now).IsZero() {
+		t.Fatal("nothing was delivered and a link is said to wait")
+	}
+	if err := joinintent.Receive(path, "tkt-one", now); err != nil {
+		t.Fatal(err)
+	}
+	if got := joinintent.Peek(path, now.Add(time.Second)); !got.Equal(now) {
+		t.Fatalf("Peek = %v, want the delivery time %v", got, now)
+	}
+	redeems := 0
+	redeem := func(string) (string, string, error) { redeems++; return "game-1", "Game one", nil }
+	for range 3 {
+		joinintent.Peek(path, now.Add(time.Second))
+	}
+	if redeems != 0 {
+		t.Fatalf("looking spent the ticket %d time(s)", redeems)
+	}
+	if _, err := joinintent.Take(path, redeem, now.Add(2*time.Second)); err != nil || redeems != 1 {
+		t.Fatalf("Take: redeems=%d err=%v", redeems, err)
+	}
+	if got := joinintent.Peek(path, now.Add(3*time.Second)); !got.Equal(now) {
+		t.Fatalf("a redeemed link that still waits for the page: Peek = %v", got)
+	}
+
+	// The same link delivered again is a new delivery to an open page, and
+	// spends nothing again.
+	again := now.Add(time.Minute)
+	if err := joinintent.Receive(path, "tkt-one", again); err != nil {
+		t.Fatal(err)
+	}
+	if got := joinintent.Peek(path, again); !got.Equal(again) {
+		t.Fatalf("a repeated delivery: Peek = %v, want %v", got, again)
+	}
+	if redeems != 1 {
+		t.Fatalf("a repeated delivery spent the ticket again (%d)", redeems)
+	}
+
+	// Cancelled, or expired: nothing waits.
+	if err := joinintent.Dismiss(path, again); err != nil {
+		t.Fatal(err)
+	}
+	if !joinintent.Peek(path, again).IsZero() {
+		t.Fatal("a cancelled link still waits")
+	}
+	if err := joinintent.Receive(path, "tkt-two", again); err != nil {
+		t.Fatal(err)
+	}
+	if !joinintent.Peek(path, again.Add(joinintent.IntentLifetime+time.Second)).IsZero() {
+		t.Fatal("an expired link still waits")
+	}
+}

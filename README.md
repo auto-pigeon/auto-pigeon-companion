@@ -1005,6 +1005,24 @@ The command is `game open` with **no approval flag at all**: opening a link
 checks its shape, shows it in the Companion and starts nothing. Joining is a
 separate step you take after reviewing the exact command the page shows.
 
+**A link handed to a Companion that is already open opens no second browser.**
+`game open` records the link, asks the running Companion whether a page of its
+own is open, and if one is, says so and stops: that page notices the link and
+moves to it by itself within a couple of seconds (a join link takes it to
+Games, a leak-test or build link to Build & Run). With no page open — the
+Companion was started with `serve` and nobody has a window on it — the link opens
+in your default browser, as before, and with nothing running it starts the
+Companion, which opens that browser once.
+
+```console
+$ ./companion game open 'autopigeon://join/<ticket>'
+the Companion is open at http://127.0.0.1:<port>/#games
+delivered to the running Companion: its open page shows this game; no browser was started
+$ ./companion game open 'autopigeon://join/<ticket>'    # nobody has a window open
+the Companion is open at http://127.0.0.1:<port>/#games
+the running Companion has no page open, so this game opens in your default browser
+```
+
 **Hosting a game.** A hosted game starts **Private**. Choosing **Public** shows
 **Help to connect**, which explains the manual UDP port forwarding people
 outside your network need to reach you.

@@ -84,6 +84,23 @@ redeemed, deduplicated by digest), and starts or raises the page. The server
 redeems it once when the page asks. Never make the handler resolve, download or
 launch.
 
+**A link handed to a running Companion with a page open starts no browser (`NEW_1341`, AUCOM #27).**
+`game open` records the link, then asks the running instance `GET /api/lifecycle` how many page
+leases it holds (`attachedPages`). `> 0`: it prints `delivered to the running Companion: its open page
+shows <what>; no browser was started` and returns — a second browser, run under the Companion's own
+`HOME`, was a first-run window on a fresh profile beside the notice the page already shows. `0`, or an
+answer that cannot be read (an older build, a non-JSON body): `the running Companion has no page open`
+and the default browser opens as before — an instance that cannot say is never assumed to have a page.
+No instance at all is the cold start, unchanged. The page finds the link itself: the leak and build
+watchers poll and move to Build & Run, and `games.js` polls `GET /api/v1/games/pending/received`
+(`joinintent.Peek`: when the waiting link was delivered, read-only, never redeeming) and moves to Games
+when that stamp changes — the first answer only records what was there at load, and a repeated delivery
+of the same link is a new stamp. The first line, `the Companion is open at <page>`, stays: AUT's
+live-games lane matches it. Tests: `internal/cli/game_open_delivery_test.go` (in process, spy opener),
+`internal/cli/game_open_realprocess_test.go` (the built program, a `PATH` spy that logs every browser
+start), `internal/joinintent` (`TestAnOpenPageCanAskWhenALinkArrivedWithoutSpendingIt`),
+`internal/web/testdata/gameslink.check.mjs`.
+
 **The editor's Build button is a third link, and it is not a leak test.**
 `autopigeon://build/request/<32 hex>?intent=build|build_run` is parsed only by
 `aub.ParseBuildRequestLink` (exactly that query, spelled exactly so) and recorded only in
