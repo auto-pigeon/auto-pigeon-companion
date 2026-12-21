@@ -105,7 +105,10 @@ installs Auto-Pigeon's own builds of the map compilers — **EricW tools** (Quak
 and Quake II) and **q3map2** (Quake III) — from their official GitHub releases, in
 the background. A **Setting up build tools** card shows each one downloading,
 verifying and ready; the page works meanwhile, and nothing builds or starts on
-its own when it finishes. The same card says when the Companion is **checking build
+its own when it finishes. A page you already have open follows by itself: when the
+install, a replacement or a check of the programs ends, the lists you are looking
+at (Build & Run's pipelines, Profiles) are read again within a few seconds, with
+no reload and without losing what you typed or chose. The same card says when the Companion is **checking build
 tools** (asking each bound program what it is, at start-up or after *Check these
 programs*) or **checking the converter**, and if a check fails it says why, with
 **Retry** and the full message under Details. On Windows none of this opens a

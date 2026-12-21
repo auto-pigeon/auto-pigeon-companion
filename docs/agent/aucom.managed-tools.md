@@ -247,6 +247,36 @@ update belongs to `NEW_368`, which consumes this coordinator and its verificatio
     `awaitUpdate` keeps it instead of the stopped screen) and shows a determinate bar only from real
     byte totals.
 
+15. **An open page follows what it is shown, by itself, without polling for ever (NEW_1338, AUCOM #66).**
+    A page that was open while the Companion installed, replaced or checked build tools used to keep
+    "Other pipelines (10 need setup)" until it was reloaded, and one that met a failed install polled
+    the Companion every 2.5 s for as long as it stayed open. The rules, all in `tools.js`:
+    (a) the visible Build & Run and Profiles lists are read again when **what a build can use
+    changed**, which is a tool becoming ready with another version *or another folder* (a repair
+    installs the same version into a new one), **or work ending** — a download, or the Companion
+    asking the installed programs what they are (`checks`), which move no tool's phase — whether the
+    install succeeded or failed (`readListsAgain`, `working()`); (b) a tool is polled quickly only
+    while it is *moving* (`moving()`: checking, downloading, verifying, queued, or approved and not
+    started) or a pending update waits — never because `setting_up` is still true, which it stays for
+    any tool that is not installed, a failed one included; (c) a replacement the Companion has decided
+    on (`ToolStatus.repair`, tool still "ready") is watched quickly for `REPAIR_WATCH_MS` (3 minutes) from
+    when the page first sees it, and not at all once an attempt failed (`failure`) — its phase says
+    nothing until it starts, and a page that polled slowly could miss all of it; (d) nothing is read
+    again for a status that did not move, and every other look is the slow one (60 s). The stub that
+    holds the rule is `internal/web/testdata/toolsrefresh.check.mjs` (run by
+    `TestThePageReadsItsListsAgainWhenWhatABuildCanUseChanges`). The witness in a real Companion and a
+    real browser is `internal/web/testdata/realprocess/tools-install-refresh.mjs`, which builds a
+    FIXTURE Companion (`-tags aucom_fixture_releases`) and the loopback release feed
+    (`managedtoolstest.TestServeFixtureReleasesForALiveTask`, with `/control/hold`, `release`, `fail`,
+    `withdraw`, `delay-list`), starts them in a task-owned home, and measures — from the Companion's
+    own answer and from the page's own pipeline list — how long the page took, with the document's
+    identity pinned (a per-document marker, one navigation entry) so a reload cannot pass for an
+    update. Scenarios: `held`, `repairstart`, `slowcheck`, `partial`, `failed`, `declined`, `repeat`,
+    `away`; `--companion-from <rev>` builds the Companion from an earlier commit for a red control.
+    Run it through Fleet on the host whose browser is the evidence (the command is in the lane's header).
+    A download held for more than about 30 s is abandoned by the client, so a lane that holds one
+    releases it well inside that.
+
 ## Trust, said honestly
 
 The digests are published in the same release as the archive: they show integrity, not who

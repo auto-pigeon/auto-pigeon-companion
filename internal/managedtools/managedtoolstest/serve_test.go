@@ -21,6 +21,10 @@ import (
 //
 //	POST /control/publish?tool=ericw-tools&version=1.4570[&prints=1.4569]
 //	POST /control/publish-companion?version=1.901&companion=<file>&converter=<file>&converter_version=1.245
+//	POST /control/withdraw?tool=ericw-tools   remove every release of one tool (NEW_1338: a scenario that
+//	                       publishes a failing release first, then a good one)
+//	POST /control/fail?on=1   every request to the release server answers 503 (on=0: back to normal)
+//	POST /control/delay-list?ms=3000   every release-list answer waits this long (0 = no wait)
 //	POST /control/hold     archive downloads wait until /control/release
 //	POST /control/release
 func TestServeFixtureReleasesForALiveTask(t *testing.T) {
@@ -59,6 +63,26 @@ func TestServeFixtureReleasesForALiveTask(t *testing.T) {
 		server.Publish(mt.CompanionRepo, mt.BuildCompanion(t, mt.CompanionSpec{Version: query.Get("version"), Prerelease: true,
 			Companion: companion, Converter: converter, ConverterVersion: query.Get("converter_version")}))
 		t.Logf("published companion %s (%s, %d bytes)", query.Get("version"), query.Get("companion"), len(companion))
+	})
+	control.HandleFunc("POST /control/withdraw", func(w http.ResponseWriter, r *http.Request) {
+		name := repo[r.URL.Query().Get("tool")]
+		if name == "" {
+			http.Error(w, "unknown tool", http.StatusBadRequest)
+			return
+		}
+		server.Mutate(func() { delete(server.Releases, name) })
+		t.Logf("withdrew every release of %s", name)
+	})
+	control.HandleFunc("POST /control/fail", func(w http.ResponseWriter, r *http.Request) {
+		server.Fail.Store(r.URL.Query().Get("on") == "1")
+	})
+	control.HandleFunc("POST /control/delay-list", func(w http.ResponseWriter, r *http.Request) {
+		wait, err := time.ParseDuration(r.URL.Query().Get("ms") + "ms")
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		server.Mutate(func() { server.ListDelay = wait })
 	})
 	var hold chan struct{}
 	control.HandleFunc("POST /control/hold", func(w http.ResponseWriter, r *http.Request) {

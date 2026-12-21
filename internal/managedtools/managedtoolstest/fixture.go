@@ -50,6 +50,10 @@ type Server struct {
 	RedirectTo string
 	// Fail makes every request answer 503.
 	Fail atomic.Bool
+	// ListDelay makes every release-list request wait this long before it
+	// answers, as GitHub does over a slow link (NEW_1338: the page opens while
+	// the Companion is still asking what to install). Read under mu.
+	ListDelay time.Duration
 	// Hold, when set, blocks each archive download until it is closed.
 	Hold chan struct{}
 }
@@ -136,6 +140,15 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 func (s *Server) list(w http.ResponseWriter, r *http.Request, repo string) {
 	s.mu.Lock()
 	s.Requests[repo]++
+	if delay := s.ListDelay; delay > 0 {
+		s.mu.Unlock()
+		select {
+		case <-time.After(delay):
+		case <-r.Context().Done():
+			return
+		}
+		s.mu.Lock()
+	}
 	if s.RateLimit > 0 {
 		wait := s.RateLimit
 		s.RateLimit = 0
@@ -459,6 +472,18 @@ func main() {
 	name := strings.TrimSuffix(filepath.Base(self), ".exe")
 	banner, _ := os.ReadFile(filepath.Join(filepath.Dir(self), "..", "README.md"))
 	version := strings.TrimSpace(strings.TrimPrefix(string(banner), "fixture release "))
+	// FIXTURE_DELAY_MS in the tools folder (three levels above the program, so
+	// it is no member of any installation): every run answers that late, as a
+	// first launch under an antivirus scan does on Windows (NEW_1338). At most
+	// ten seconds.
+	if raw, err := os.ReadFile(filepath.Join(filepath.Dir(self), "..", "..", "..", "FIXTURE_DELAY_MS")); err == nil {
+		var ms int
+		fmt.Sscanf(strings.TrimSpace(string(raw)), "%d", &ms)
+		if ms > 10000 {
+			ms = 10000
+		}
+		time.Sleep(time.Duration(ms) * time.Millisecond)
+	}
 	stamp := ""
 	if name == "q3map2" {
 		stamp = version + "+gca2e281d.upstream.82161339"

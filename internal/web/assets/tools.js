@@ -12,9 +12,15 @@
 
   const FAST_MS = 2500;
   const SLOW_MS = 60000;
+  // How long a replacement the Companion has decided on is watched quickly
+  // when it has not begun (NEW_1338): long enough to cover its start, short
+  // enough that one which never happens is not polled for ever.
+  const REPAIR_WATCH_MS = 3 * 60 * 1000;
   let status = null;
   let timer = 0;
   let wasReady = {};
+  let wasWorking = false;
+  let repairWatch = {}; // "<tool>|<reason>" -> when this page first saw that replacement pending
   let seenNotices = null;
   let offerShown = null; // { items: [{ tool, identity }], opener }
   let hiddenWaiting = {};
@@ -891,11 +897,58 @@
 
   // --- polling ----------------------------------------------------------------
 
+  // A tool the Companion is acting on: asking, downloading, checking what it
+  // downloaded, or about to (approved, nothing in motion yet). A tool that FAILED
+  // is not in motion, whatever `setting_up` says: it stays "setting up" for as
+  // long as it is not installed, and a page polling every 2.5 s for ever at a
+  // failure is the permanent background refresh this must not be (NEW_1338).
+  function moving(tool) {
+    return ["checking", "downloading", "verifying", "queued"].includes(tool.phase) ||
+      (tool.phase === "not_checked" && !tool.awaiting_install && Boolean(status?.setting_up));
+  }
+
+  // A replacement the Companion has decided on while the old installation is
+  // still in use (damaged, outside its folder, older than it was qualified
+  // with): the tool says "ready" until it happens, so nothing in its phase tells
+  // a poll to hurry. Watched quickly for a bounded time; not at all once an
+  // attempt failed, because nothing is going to happen soon.
+  function repairPending(tool) {
+    if (!tool.repair || tool.failure || tool.integrity) return false;
+    const key = tool.id + "|" + tool.repair;
+    repairWatch[key] ??= Date.now();
+    return Date.now() - repairWatch[key] < REPAIR_WATCH_MS;
+  }
+
   function needsFast() {
     if (op && $("tools-update-done").hidden) return true; // an Update is running
-    return (status?.tools || []).some((tool) => ["checking", "downloading", "verifying"].includes(tool.phase) ||
-      (tool.pending && (!tool.pending.staged || tool.pending.waiting?.length))) || status?.setting_up ||
+    return (status?.tools || []).some((tool) => moving(tool) || repairPending(tool) ||
+      (tool.pending && (!tool.pending.staged || tool.pending.waiting?.length))) ||
       (status?.checks || []).length > 0;
+  }
+
+  // What a build can use is being changed: a download, or the Companion asking
+  // the installed programs what they are. When this stops, the lists that were
+  // read while it ran are out of date, whether or not any tool moved.
+  function working() {
+    return (status?.tools || []).some((tool) => ["downloading", "verifying", "queued"].includes(tool.phase)) ||
+      (status?.checks || []).length > 0;
+  }
+
+  // The installation a tool is ready with: the version AND the folder, because a
+  // replacement by the same version (a repair) moves only the folder.
+  function readyWith(tool) {
+    return tool.phase === "ready" ? `${tool.version}|${tool.active?.dir || ""}` : "";
+  }
+
+  // Build & Run's pipelines and Profiles are read again, when they are showing:
+  // what was "needs setup" may be ready now, or the other way. Re-check, never
+  // start: a pending build request goes back to review.
+  function readListsAgain() {
+    document.dispatchEvent(new CustomEvent("aucom:tools-ready"));
+    for (const name of ["play", "profiles"]) {
+      const area = $("area-" + name);
+      if (area && !area.hidden) window.AUCOM.areas[name]?.refresh?.();
+    }
   }
 
   function apply(body) {
@@ -904,10 +957,18 @@
     const ready = {};
     let became = false;
     for (const tool of status.tools || []) {
-      ready[tool.id] = tool.phase === "ready" ? tool.version : "";
+      ready[tool.id] = readyWith(tool);
       if (ready[tool.id] && ready[tool.id] !== wasReady[tool.id] && wasReady[tool.id] !== undefined) became = true;
     }
     wasReady = ready;
+    // Work that has just ended — an install (even one that failed), a check of
+    // the programs — is news for the lists too, though no tool's version moved
+    // (NEW_1338, AUCOM #66: "Other pipelines (10 need setup)" after the install).
+    const busy = working();
+    const settled = wasWorking && !busy;
+    wasWorking = busy;
+    const pending = new Set((status.tools || []).filter((tool) => tool.repair).map((tool) => tool.id + "|" + tool.repair));
+    for (const key of Object.keys(repairWatch)) if (!pending.has(key)) delete repairWatch[key];
     const notices = status.notices || [];
     if (seenNotices === null) {
       seenNotices = new Set(notices.map((n) => n.id));
@@ -922,15 +983,7 @@
     renderSettings();
     maybeOffer();
     reportSelfUpdate();
-    if (became) {
-      // Setup or an update finished: what was "needs setup" may be ready now.
-      // Re-check, never start: a pending build request goes back to review.
-      document.dispatchEvent(new CustomEvent("aucom:tools-ready"));
-      for (const name of ["play", "profiles"]) {
-        const area = $("area-" + name);
-        if (area && !area.hidden) window.AUCOM.areas[name]?.refresh?.();
-      }
-    }
+    if (became || settled) readListsAgain();
     askToInstall();
     tellInstalled();
   }

@@ -53,3 +53,67 @@ func TestTheRealProcessPackageLaneStillStandsOnWhatItNames(t *testing.T) {
 		t.Error("docs/agent/aucom.quake3-package.md no longer says where the real-process lane is")
 	}
 }
+
+// NEW_1338 (AUCOM #66): the second real-process lane — the Build & Run page when
+// the build tools finish installing under it — is not run by `go test` either,
+// and this checks what it stands on, reading files only.
+func TestTheRealProcessToolsInstallLaneStillStandsOnWhatItNames(t *testing.T) {
+	lane, err := os.ReadFile(filepath.Join("testdata", "realprocess", "tools-install-refresh.mjs"))
+	if err != nil {
+		t.Fatalf("the lane the managed-tools module names is missing: %v", err)
+	}
+	text := string(lane)
+	page, err := os.ReadFile(filepath.Join("assets", "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// What the lane reads and presses, by id.
+	for _, id := range []string{
+		"build-pipeline", "build-pipeline-note", "build-label", "tools-setup", "tools-setup-title", "tools-setup-retry", "activity-open", "activity",
+		"area-profiles", "area-play",
+	} {
+		if !strings.Contains(text, id) {
+			t.Errorf("the lane no longer names #%s", id)
+		}
+		if !strings.Contains(string(page), `id="`+id+`"`) {
+			t.Errorf("the page has no #%s, which the lane drives", id)
+		}
+	}
+	// What the lane asks of the release feed and of the fixture program.
+	feed, err := os.ReadFile(filepath.Join("..", "managedtools", "managedtoolstest", "serve_test.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, control := range []string{"/control/hold", "/control/release", "/control/withdraw", "/control/delay-list", "/control/fail", "/control/publish"} {
+		if !strings.Contains(string(feed), control) {
+			t.Errorf("the release feed lost %s, which the lane calls", control)
+		}
+		if control != "/control/publish" && !strings.Contains(text, control) && control != "/control/delay-list" {
+			t.Errorf("the lane no longer calls %s", control)
+		}
+	}
+	fixture, err := os.ReadFile(filepath.Join("..", "managedtools", "managedtoolstest", "fixture.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(fixture), "FIXTURE_DELAY_MS") || !strings.Contains(text, "FIXTURE_DELAY_MS") {
+		t.Error("the fixture program and the lane no longer agree on FIXTURE_DELAY_MS")
+	}
+	// The rules the lane is the real-process witness for, and the module that says how to run it.
+	script, err := os.ReadFile(filepath.Join("assets", "tools.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rule := range []string{"function readListsAgain", "function working", "function repairPending", "REPAIR_WATCH_MS"} {
+		if !strings.Contains(string(script), rule) {
+			t.Errorf("tools.js lost %q, which toolsrefresh.check.mjs and the lane exercise", rule)
+		}
+	}
+	module, err := os.ReadFile(filepath.Join("..", "..", "docs", "agent", "aucom.managed-tools.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(module), "internal/web/testdata/realprocess/tools-install-refresh.mjs") {
+		t.Error("docs/agent/aucom.managed-tools.md no longer says where the real-process lane is")
+	}
+}
