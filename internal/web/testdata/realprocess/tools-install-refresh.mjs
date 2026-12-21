@@ -616,7 +616,9 @@ const scenarios = {
     const failed = await page.snapshot();
     check('the failure is said on the page, with Retry', failed.phases.q3map2 === 'failed' && failed.retryShown && /Setting up build tools/.test(failed.setupCard?.title || ''), JSON.stringify({ phases: failed.phases, retry: failed.retryShown, card: failed.setupCard }));
     // The page tells what happened in a window of its own first; that is the person's to close.
-    await page.wait('the notice that ends the install', `document.querySelector('dialog[open] h2')?.textContent === 'Build tools installed'`, 10000).catch(() => null);
+    await page.wait('the notice that ends the install', `Boolean(document.querySelector('dialog[open] h2'))`, 10000).catch(() => null);
+    // Recorded, not judged: what the page says at the end of an install in which one tool failed (AUCOM #68).
+    current.phases.closing_window = await page.eval(`(() => { const d = document.querySelector('dialog[open]'); return d ? { title: d.querySelector('h2')?.textContent, text: d.querySelector('p')?.textContent } : null; })()`);
     if (await page.eval(`Boolean(document.querySelector('dialog[open]'))`)) await page.press('dialog[open] .modal-actions button.primary');
     await page.press('#activity-open');
     await page.wait('the Activity list', `!document.getElementById('activity').hidden`, 5000);
