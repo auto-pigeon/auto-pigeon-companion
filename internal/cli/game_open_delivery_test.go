@@ -58,6 +58,16 @@ func gameOpenAgainst(t *testing.T, served *servedCompanion, spy *browserSpy, arg
 	return code, out.String(), errs.String()
 }
 
+func newTestToken(t *testing.T) *web.Token {
+	t.Helper()
+	token, err := web.NewToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return token
+}
+
 func leakLink(request string) string {
 	return "autopigeon://leaktest/map/abc123?revision=4&sha256=" + strings.Repeat("a", 64) + "&request=" + request
 }
@@ -262,7 +272,7 @@ func TestALinkWithNoRunningCompanionIsRecordedAndStartsNothingWhenAskedNotTo(t *
 	env, stdout, stderr := testEnv(t)
 	dir := filepath.Dir(env.ConfigPath)
 	// What a killed Companion leaves behind: a token and an address nobody answers.
-	if err := web.WriteToken(web.TokenPath(dir), web.NewToken()); err != nil {
+	if err := web.WriteToken(web.TokenPath(dir), newTestToken(t)); err != nil {
 		t.Fatal(err)
 	}
 	dead := httptest.NewServer(http.NotFoundHandler())
@@ -300,7 +310,7 @@ func TestAnInstanceThatCannotSayWhetherAPageIsOpenIsNotAssumedToHaveOne(t *testi
 			dir := t.TempDir()
 			server := httptest.NewServer(handler)
 			defer server.Close()
-			if err := web.WriteToken(web.TokenPath(dir), web.NewToken()); err != nil {
+			if err := web.WriteToken(web.TokenPath(dir), newTestToken(t)); err != nil {
 				t.Fatal(err)
 			}
 			if err := web.WriteURL(web.URLPath(dir), server.URL); err != nil {
