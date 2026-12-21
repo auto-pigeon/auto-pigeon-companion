@@ -306,6 +306,27 @@
     $("games-pending").hidden = true;
   });
 
+  // A link delivered to this open page (AUCOM #27, NEW_1341). `game open` starts no
+  // second browser for a Companion that has a page, so the page itself notices a
+  // join link that arrived while it showed another area and moves to Games, whose
+  // refresh reads and redeems it. The first answer only records what was already
+  // there — a link from before this page opened is shown by the page it opened.
+  const RECEIVED_MS = 2000;
+  let receivedSeen = null;
+  async function watchReceived() {
+    const { ok, body } = await api("/api/v1/games/pending/received");
+    if (!ok) return;
+    const stamp = body.received_at || "";
+    const first = receivedSeen === null;
+    const changed = stamp !== "" && stamp !== receivedSeen;
+    receivedSeen = stamp;
+    if (!first && changed) window.AUCOM.showArea("games");
+  }
+  window.setInterval(watchReceived, RECEIVED_MS);
+  window.addEventListener("focus", watchReceived);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) watchReceived(); });
+  watchReceived();
+
   window.AUCOM.areas.games = {
     refresh: async (argument) => {
       await window.AUCOM.refreshStatus?.();

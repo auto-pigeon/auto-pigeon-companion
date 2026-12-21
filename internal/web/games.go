@@ -53,6 +53,7 @@ func (s *Server) gamesAPI() map[string]http.HandlerFunc {
 	return map[string]http.HandlerFunc{
 		"GET /api/v1/games":                                 s.handleGameList,
 		"GET /api/v1/games/pending":                         s.handleGamePending,
+		"GET /api/v1/games/pending/received":                s.handleGamePendingReceived,
 		"POST /api/v1/games/pending/dismiss":                s.handleGamePendingDismiss,
 		"GET /api/v1/games/{id}":                            s.handleGameReadiness,
 		"POST /api/v1/games/{id}/content":                   s.handleGameContent,
@@ -283,6 +284,22 @@ func (s *Server) handleGamePending(w http.ResponseWriter, r *http.Request) {
 	body := map[string]any{"pending": pending}
 	if pending.Waiting && (client == nil || !client.Authenticated()) {
 		body["code"] = codeSignInRequired
+	}
+	writeJSON(w, http.StatusOK, body)
+}
+
+// handleGamePendingReceived says when the link now waiting was delivered and
+// nothing else, so a page showing another area can notice a new one and move to
+// Games, where the ordinary pending read redeems it. It redeems nothing itself.
+func (s *Server) handleGamePendingReceived(w http.ResponseWriter, r *http.Request) {
+	dir, err := s.configDir()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	body := map[string]any{"received_at": ""}
+	if at := joinintent.Peek(joinintent.Path(dir), time.Now().UTC()); !at.IsZero() {
+		body["received_at"] = at.Format(time.RFC3339Nano)
 	}
 	writeJSON(w, http.StatusOK, body)
 }

@@ -79,6 +79,11 @@ type Intent struct {
 	ExpiresAt time.Time `json:"expires_at,omitempty"`
 	// Problem is why the last link could not be redeemed, in words for a person.
 	Problem string `json:"problem,omitempty"`
+	// ReceivedAt is when the last link was delivered, spent or not. A page that
+	// is already open asks for it ([Peek]) to notice a link that arrived while
+	// it was showing something else (AUCOM #27, NEW_1341). An older Companion
+	// reads and rewrites the file without it.
+	ReceivedAt time.Time `json:"received_at,omitempty"`
 
 	Redeemed []Redeemed `json:"redeemed,omitempty"`
 }
@@ -114,6 +119,7 @@ func Receive(path, ticketID string, now time.Time) error {
 	}
 
 	return update(path, now, func(intent *Intent) error {
+		intent.ReceivedAt = now
 		digest := Digest(ticketID)
 		for _, spent := range intent.Redeemed {
 			if spent.Digest == digest {
@@ -176,12 +182,31 @@ func Take(path string, redeem Redeemer, now time.Time) (Pending, error) {
 	return pending, err
 }
 
+// Peek is when the link now waiting for the page was delivered, or the zero time
+// when none waits. It reads and changes nothing, and above all it redeems
+// nothing: only [Take], called when the page asks, spends a ticket.
+func Peek(path string, now time.Time) time.Time {
+	var received time.Time
+	_ = lockfile.With(path, options(), func() error {
+		intent := load(path)
+		prune(&intent, now)
+		if intent.TicketID != "" || intent.GameID != "" || intent.Problem != "" {
+			received = intent.ReceivedAt
+		}
+
+		return nil
+	})
+
+	return received
+}
+
 // Dismiss forgets the pending game (not the dedupe list).
 func Dismiss(path string, now time.Time) error {
 	return update(path, now, func(intent *Intent) error {
 		intent.TicketID, intent.TicketExpiresAt = "", time.Time{}
 		intent.GameID, intent.Title, intent.Problem = "", "", ""
 		intent.ExpiresAt = time.Time{}
+		intent.ReceivedAt = time.Time{}
 
 		return nil
 	})

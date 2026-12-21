@@ -368,6 +368,16 @@ func gameOpen(env *Env, args []string) int {
 		if *noBrowser {
 			return 0
 		}
+		// The link is recorded, and the instance that serves it already has a page
+		// open (AUCOM #27, NEW_1341): that page finds the link by itself and moves
+		// to it, so a second browser — which, run under the Companion's own HOME,
+		// is a first-run window on a fresh profile — has nothing to add.
+		if pages, known := attachedPages(dir); known && pages > 0 {
+			fmt.Fprintf(env.Stdout, "delivered to the running Companion: its open page shows %s; no browser was started\n", what)
+
+			return 0
+		}
+		fmt.Fprintf(env.Stdout, "the running Companion has no page open, so %s opens in your default browser\n", what)
 		opener := env.OpenBrowser
 		if opener == nil {
 			opener = web.OpenBrowser
@@ -401,6 +411,41 @@ func gameOpen(env *Env, args []string) int {
 	fmt.Fprintf(env.Stdout, "starting the Companion to show %s\n", what)
 
 	return 0
+}
+
+// attachedPages is how many pages the running Companion holds a lease for.
+// known is false when the question could not be asked or answered, and that is
+// never read as "there is a page": the caller then falls back to opening one.
+func attachedPages(dir string) (pages int, known bool) {
+	token, err := web.ReadToken(web.TokenPath(dir))
+	if err != nil {
+		return 0, false
+	}
+	address, err := web.ReadURL(web.URLPath(dir))
+	if err != nil {
+		return 0, false
+	}
+	request, err := http.NewRequest(http.MethodGet, strings.TrimRight(address, "/")+"/api/lifecycle", nil)
+	if err != nil {
+		return 0, false
+	}
+	request.Header.Set("X-AUCOM-Token", token)
+	response, err := (&http.Client{Timeout: 3 * time.Second}).Do(request)
+	if err != nil {
+		return 0, false
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return 0, false
+	}
+	var body struct {
+		Leases *int `json:"leases"`
+	}
+	if json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(&body) != nil || body.Leases == nil {
+		return 0, false
+	}
+
+	return *body.Leases, true
 }
 
 // runningServer is the address of a Companion page already running for this
