@@ -94,8 +94,10 @@ func (m manifestFolder) digest(program string) string {
 func runCompile(t *testing.T, env *Env, source string) (int, map[string]any, string) {
 	t.Helper()
 	code, out, errOut := runCLI(t, env, "job", "run", "--profile", ericwQ1, "--action", "compile", "--input", "source_map="+source, "--json")
+	// The program's own output precedes the record, which is printed whole.
 	var record map[string]any
-	if err := json.Unmarshal([]byte(out), &record); err != nil {
+	start := strings.Index(out, "{\n  \"schema_version\"")
+	if start < 0 || json.Unmarshal([]byte(out[start:]), &record) != nil {
 		return code, nil, out + errOut
 	}
 	return code, record, out + errOut
