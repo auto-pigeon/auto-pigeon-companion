@@ -968,17 +968,33 @@ func (s *Service) execute(id string) {
 			j.Launch = s.store.launch(id, invocation.Command.WorkingDir)
 			j.StartedAt = s.now()
 			j.TimeoutSeconds = invocation.TimeoutSeconds
-			if err := s.step(j, Running, fmt.Sprintf("pid %d", pid)); err != nil {
-				return err
-			}
+			// The sampler is registered BEFORE Running is published, so a
+			// job a reader sees as Running always has a resource reading to
+			// give (AUCOM #30): a Live call in the window between the two
+			// used to answer with no Resources at all. A tool whose tree
+			// cannot be read still registers a sampler, one that says why it
+			// is unavailable, so "no reading" never means "not looked yet".
+			var sampling *sampler
 			if measure {
-				sampling := startSampler(pid, j.Process.StartTicks, time.Now)
+				sampling = startSampler(pid, j.Process.StartTicks, time.Now)
 				if s.beforeSamplerRegistered != nil {
 					s.beforeSamplerRegistered(id)
 				}
 				s.mu.Lock()
 				s.samplers[id] = sampling
 				s.mu.Unlock()
+			}
+			if err := s.step(j, Running, fmt.Sprintf("pid %d", pid)); err != nil {
+				// Running was not recorded, so the executor stops the
+				// process and nothing will read it: the sampler goes with it,
+				// and the record keeps no summary of a run it never began.
+				if sampling != nil {
+					s.mu.Lock()
+					delete(s.samplers, id)
+					s.mu.Unlock()
+					sampling.Stop()
+				}
+				return err
 			}
 			return nil
 		},
