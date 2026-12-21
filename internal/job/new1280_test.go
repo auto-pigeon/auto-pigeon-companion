@@ -7,7 +7,6 @@ import (
 	"runtime"
 	"sort"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
@@ -151,9 +150,7 @@ func TestKeptEngineFilesAreTheUsersOwnAndPrivate(t *testing.T) {
 		if info.Mode().Perm() != 0o600 {
 			t.Errorf("%s is %v, want 0600", artifact.Path, info.Mode().Perm())
 		}
-		if stat, ok := info.Sys().(*syscall.Stat_t); ok && int(stat.Uid) != os.Getuid() {
-			t.Errorf("%s is owned by uid %d, not the user running the Companion (%d)", artifact.Path, stat.Uid, os.Getuid())
-		}
+		checkOwnedByTheUser(t, artifact.Path, info)
 		dir, err := os.Stat(filepath.Dir(artifact.Path))
 		if err != nil {
 			t.Fatal(err)
