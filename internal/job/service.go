@@ -160,6 +160,12 @@ type Service struct {
 	// before Start.
 	beat         time.Duration
 	recoverEvery int
+
+	// beforeSamplerRegistered is a test seam: called, with the job id, after
+	// the sampler of a job's program exists and before it is registered and
+	// Running is published, so a test can hold that moment still and look at
+	// what a reader sees. Nil in production.
+	beforeSamplerRegistered func(id string)
 }
 
 // NewService builds a service. It does not start workers; see [Service.Start].
@@ -967,6 +973,9 @@ func (s *Service) execute(id string) {
 			}
 			if measure {
 				sampling := startSampler(pid, j.Process.StartTicks, time.Now)
+				if s.beforeSamplerRegistered != nil {
+					s.beforeSamplerRegistered(id)
+				}
 				s.mu.Lock()
 				s.samplers[id] = sampling
 				s.mu.Unlock()
