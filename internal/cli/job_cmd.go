@@ -208,12 +208,16 @@ func openJobs(ctx context.Context, env *Env, started bool, logf func(string, ...
 		},
 		// A managed compiler runs only while its files are the ones its
 		// release listed (AUCOM #58).
-		VerifyProgram: func(path string) error {
+		// A program in a folder the person chose is held to the MANIFEST.json
+		// that folder still carries, and the digest of the bytes that passed
+		// is what the job's record keeps (AUCOM #14).
+		ProgramEvidence: func(path string) (job.ProgramEvidence, error) {
 			root, err := settings.Tools()
 			if err != nil {
-				return err
+				return job.ProgramEvidence{}, err
 			}
-			return managedtools.VerifyProgram(root, path)
+			evidence, err := managedtools.VerifyProgramEvidence(root, path)
+			return job.ProgramEvidence{SHA256: evidence.SHA256, Size: evidence.Size, Basis: evidence.Basis, Files: evidence.Files}, err
 		},
 	})
 	if err != nil {

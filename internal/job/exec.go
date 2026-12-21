@@ -111,8 +111,8 @@ type execution struct {
 	// progress reads both streams for a percentage the tool printed. Nil
 	// leaves the output unread for it.
 	progress *progressTracker
-	// verify is [Options.VerifyProgram].
-	verify func(path string) error
+	// verify is [Options.ProgramEvidence] or [Options.VerifyProgram].
+	verify func(path string) (*ProgramEvidence, error)
 	// commandLineLimit is how many characters of its command line the engine
 	// keeps, or zero when it is not known to cut one (see cmdline.go).
 	commandLineLimit int
@@ -221,10 +221,14 @@ func (e *execution) run(ctx context.Context) outcome {
 	}
 	// The last thing before the process: the file that is about to run.
 	if e.verify != nil {
-		if err := e.verify(e.invocation.Command.Executable); err != nil {
+		evidence, err := e.verify(e.invocation.Command.Executable)
+		if err != nil {
 			result.err = failure.As(failure.ToolUnverified, err)
 			return result
 		}
+		// The digest of the bytes that passed, in the record the process is
+		// started under (AUCOM #14).
+		command.Program = evidence
 	}
 	if err := os.MkdirAll(e.invocation.Command.WorkingDir, 0o700); err != nil {
 		result.err = fmt.Errorf("job: creating the working directory %s: %w", e.invocation.Command.WorkingDir, err)

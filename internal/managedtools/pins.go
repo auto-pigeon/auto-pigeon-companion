@@ -111,22 +111,28 @@ func intact(ref InstallRef) bool {
 // VerifyProgram is what is asked before any program is run. A program inside a
 // toolchain installation — one this tools folder holds, or one found by the
 // record above it, as in a folder an earlier copy used — must belong to an
-// installation whose files all still match. Any other program is a person's
-// own and is not this package's to judge.
+// installation whose files all still match. A program in a folder the person
+// chose that still carries its archive's MANIFEST.json must belong to a folder
+// that matches it (AUCOM #14, [VerifyProgramEvidence]). Any other program is a
+// person's own and is not this package's to judge.
 func VerifyProgram(toolsRoot, program string) error {
-	program, err := filepath.Abs(program)
-	if err != nil {
-		return err
-	}
+	_, err := VerifyProgramEvidence(toolsRoot, program)
+	return err
+}
+
+// verifyManaged is the installation half of [VerifyProgram]: managed is true
+// when the program belongs to an installation this package made and that
+// installation's files all still match.
+func verifyManaged(toolsRoot, program string) (managed bool, err error) {
 	// <installation>/bin/qbsp or <installation>/q3map2: the record is at most
 	// a few folders up.
 	for dir, up := filepath.Dir(program), 0; up < 3; dir, up = filepath.Dir(dir), up+1 {
 		if record, err := ReadInstall(dir); err == nil {
-			return VerifyFiles(record)
+			return true, VerifyFiles(record)
 		}
 	}
 	if toolsRoot == "" {
-		return nil
+		return false, nil
 	}
 	for _, id := range []ToolID{EricW, Q3Map2} {
 		folder := filepath.Join(toolsRoot, string(id))
@@ -136,9 +142,9 @@ func VerifyProgram(toolsRoot, program string) error {
 		}
 		install, _, _ := strings.Cut(relative, string(filepath.Separator))
 		if _, err := ReadInstall(filepath.Join(folder, install)); err != nil {
-			return fmt.Errorf("managedtools: %s is in the tools folder and its installation cannot be checked: %w", program, err)
+			return true, fmt.Errorf("managedtools: %s is in the tools folder and its installation cannot be checked: %w", program, err)
 		}
-		return fmt.Errorf("managedtools: %s is in an installation but is not one of its files", program)
+		return true, fmt.Errorf("managedtools: %s is in an installation but is not one of its files", program)
 	}
-	return nil
+	return false, nil
 }

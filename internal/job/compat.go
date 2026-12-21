@@ -215,7 +215,8 @@ func (s *Service) refused(path string) error {
 	if s.verifyProgram == nil {
 		return nil
 	}
-	return s.verifyProgram(path)
+	_, err := s.verifyProgram(path)
+	return err
 }
 
 // knownFact is the recorded answer for exactly these bytes and exactly this

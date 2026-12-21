@@ -18,7 +18,7 @@ import (
 // this program, not by anybody else's. A record this build does not fully
 // understand is refused rather than half-read, because a job record is what
 // says whether something ran.
-const SchemaVersion = "aucom.job/1.6"
+const SchemaVersion = "aucom.job/1.7"
 
 // SupportedSchemaVersions is every job record format this build reads, oldest
 // first.
@@ -47,7 +47,12 @@ const SchemaVersion = "aucom.job/1.6"
 // 1.6 added `resources`: the peak CPU and memory the executor's sampler saw of
 // a tool's processes, and how they were measured (NEW_365) — a summary, never
 // the per-second readings. A record without it was not measured.
-var SupportedSchemaVersions = []string{"aucom.job/1.0", "aucom.job/1.1", "aucom.job/1.2", "aucom.job/1.3", "aucom.job/1.4", "aucom.job/1.5", "aucom.job/1.6"}
+// 1.7 added `command.program`: the SHA-256 of the executable the supervisor
+// verified immediately before it started the process, and what that digest was
+// held against — the installation record, the MANIFEST.json of a folder the
+// person chose, or nothing (AUCOM #14). A record without it was written by a
+// build that did not hash the program, which reads as "not recorded".
+var SupportedSchemaVersions = []string{"aucom.job/1.0", "aucom.job/1.1", "aucom.job/1.2", "aucom.job/1.3", "aucom.job/1.4", "aucom.job/1.5", "aucom.job/1.6", "aucom.job/1.7"}
 
 // SchemaSupported reports whether this build reads a job record format.
 func SchemaSupported(version string) bool {
@@ -144,8 +149,30 @@ type CommandPreview struct {
 	Env        []EnvEntry `json:"env,omitempty"`
 	// Digest identifies the command by what it does, from profile.Command.
 	Digest string `json:"digest"`
+	// Program is what was known about the executable's own bytes when the
+	// process was started. Nil when nothing was asked (a record from before
+	// 1.7) or the job was refused before a process.
+	Program *ProgramEvidence `json:"program,omitempty"`
 	// Shell is the approximate shell rendering, for display only.
 	Shell string `json:"shell"`
+}
+
+// ProgramEvidence is the identity of the executable a job started: the digest
+// of the bytes that the pre-start check read, and what the check held them
+// against. It is recorded on the job because the folder it ran from can be
+// changed or deleted afterwards, and "which compiler was this" is a question a
+// record has to be able to answer on its own.
+type ProgramEvidence struct {
+	// SHA256 is "sha256:<hex>".
+	SHA256 string `json:"sha256"`
+	Size   int64  `json:"size"`
+	// Basis is what the digest was held against: "install_record" (a
+	// toolchain installation the Companion made), "manifest" (a folder the
+	// person chose that still carries its archive's MANIFEST.json) or "none"
+	// (nothing declares what the program should be).
+	Basis string `json:"basis"`
+	// Files is how many files that declaration covered; zero when none.
+	Files int `json:"files,omitempty"`
 }
 
 // Artifact is one collected output.

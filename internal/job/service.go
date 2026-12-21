@@ -92,6 +92,11 @@ type Options struct {
 	// believed: a managed installation's files must still be the ones its
 	// archive listed (AUCOM #58). Nil asks nothing.
 	VerifyProgram func(path string) error
+	// ProgramEvidence is VerifyProgram that also answers with the digest of the
+	// bytes it checked, which the job's record then carries (AUCOM #14). When
+	// both are set this one is used. Nil falls back to VerifyProgram, which
+	// records nothing.
+	ProgramEvidence func(path string) (ProgramEvidence, error)
 }
 
 // Service is the job runtime.
@@ -111,8 +116,9 @@ type Service struct {
 	logf        func(string, ...any)
 	onFinished  func(*Job, string)
 	recordFacts func(string, map[string]binding.ExecutableFact) error
-	// verifyProgram is [Options.VerifyProgram].
-	verifyProgram func(string) error
+	// verifyProgram is [Options.ProgramEvidence] or [Options.VerifyProgram];
+	// its evidence is nil for the latter.
+	verifyProgram func(string) (*ProgramEvidence, error)
 
 	queue chan string
 
@@ -193,7 +199,7 @@ func NewService(options Options) (*Service, error) {
 		logf:          options.Logf,
 		onFinished:    options.OnFinished,
 		recordFacts:   options.RecordFacts,
-		verifyProgram: options.VerifyProgram,
+		verifyProgram: verifierFor(options),
 		facts:         map[string]binding.ExecutableFact{},
 		queue:         make(chan string, depth),
 		mirrors:       map[string]io.Writer{},
@@ -1239,4 +1245,23 @@ func (s *Service) finish(j *Job, state State, message string, after func()) {
 		finished.Request.FailureReportedBy = reportedBy
 		s.onFinished(finished, correlation)
 	}
+}
+
+// verifierFor is the check run before a program is started or its answer
+// believed: Options.ProgramEvidence when given, else Options.VerifyProgram,
+// else none.
+func verifierFor(options Options) func(string) (*ProgramEvidence, error) {
+	switch {
+	case options.ProgramEvidence != nil:
+		return func(path string) (*ProgramEvidence, error) {
+			evidence, err := options.ProgramEvidence(path)
+			if err != nil {
+				return nil, err
+			}
+			return &evidence, nil
+		}
+	case options.VerifyProgram != nil:
+		return func(path string) (*ProgramEvidence, error) { return nil, options.VerifyProgram(path) }
+	}
+	return nil
 }
