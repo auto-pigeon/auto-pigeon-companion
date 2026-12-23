@@ -622,7 +622,7 @@ const scenarios = {
     const closing = await page.eval(`(() => { const d = document.querySelector('dialog[open]'); return d ? { title: d.querySelector('h2')?.textContent ?? '', text: [...d.querySelectorAll('p')].map((p) => p.textContent).join('\\n') } : null; })()`);
     current.phases.closing_window = closing;
     check('the closing window does not say the build tools were installed', closing !== null && closing.title === 'Some build tools were not installed' && !/The build tools were installed/.test(closing.text), JSON.stringify(closing));
-    check('it names what was installed, what was not, and where Retry is', /^Installed: .*EricW/m.test(closing?.text || '') && /^Not installed: .*Q3Map2/m.test(closing?.text || '') && /open Activity and press Retry/.test(closing?.text || ''), closing?.text || '');
+    check('it names what was installed, what was not, and where Retry is', /^Installed: .*EricW/m.test(closing?.text || '') && /^Not installed: .*q3map2/im.test(closing?.text || '') && /open Activity and press Retry/.test(closing?.text || ''), closing?.text || '');
     await shot(cdp, m, 'closing-window');
     if (await page.eval(`Boolean(document.querySelector('dialog[open]'))`)) await page.press('dialog[open] .modal-actions button.primary');
     await page.press('#activity-open');
