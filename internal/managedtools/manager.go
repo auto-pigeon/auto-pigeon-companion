@@ -1143,9 +1143,11 @@ func (m *Manager) ApplyOnExit() []string {
 // ApplyAtStart activates, before anything else runs, an update that was
 // chosen for the close and was staged but not applied: the close was a
 // crash, a power cut or a kill, which is not a successful update, and the
-// start is the first moment that is like a close again.
+// start is the first moment that is like a close again. Then, before a page
+// can ask to install anything, what this copy's own build-tools folder already
+// holds is taken into use (adoptLocal).
 func (m *Manager) ApplyAtStart() []string {
-	return m.applyChosen(IntentOnExit)
+	return append(m.applyChosen(IntentOnExit), m.adoptLocal(context.Background())...)
 }
 
 func (m *Manager) applyChosen(intent Intent) []string {
