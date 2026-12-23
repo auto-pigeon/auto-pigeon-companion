@@ -1327,5 +1327,9 @@ window.AUCOM_LOCALES.it = {
   "Sent to the editor for saved revision {n}.": "Inviato all’editor per la revisione salvata {n}.",
   "Show in editor": "Mostra nell’editor",
   "Back to editor": "Torna all’editor",
-  "The editor address the server sent was not opened: it does not name this request ({why}).": "L’indirizzo dell’editor inviato dal server non è stato aperto: non indica questa richiesta ({why})."
+  "The editor address the server sent was not opened: it does not name this request ({why}).": "L’indirizzo dell’editor inviato dal server non è stato aperto: non indica questa richiesta ({why}).",
+  "Some build tools were not installed": "Alcuni strumenti di compilazione non sono stati installati",
+  "Installed: {tools}": "Installati: {tools}",
+  "Not installed: {tools}": "Non installati: {tools}",
+  "To try again, open Activity and press Retry.": "Per riprovare, apri Attività e premi Riprova."
 };

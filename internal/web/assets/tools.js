@@ -209,15 +209,29 @@
       other.addEventListener("close", () => tellInstalled(), { once: true });
       return;
     }
-    const done = tools.some((tool) => tool.phase === "ready");
+    // "Installed" is claimed only when every asked tool is (NEW_1378, AUCOM #68):
+    // a mixed result names both lists and says where Retry is, and a result with
+    // nothing ready opens no window — the card has the failures.
+    const ready = tools.filter((tool) => tool.phase === "ready");
+    const missing = tools.filter((tool) => tool.phase !== "ready");
+    const names = (rows) => rows.map((tool) => tool.title).join(", ");
     installing = [];
-    if (done) {
+    if (ready.length && !missing.length) {
       await window.AUCOM.confirmModal({
         title: t("Build tools installed"), body: t("The build tools were installed in this folder:"),
         content: [el("p", { children: [el("code", { text: status.root || "" })] })], confirm: t("OK"), cancel: null,
       });
+    } else if (ready.length) {
+      await window.AUCOM.confirmModal({
+        title: t("Some build tools were not installed"), body: t("Installed: {tools}", { tools: names(ready) }),
+        content: [el("p", { text: t("Not installed: {tools}", { tools: names(missing) }) }),
+          // Retry is offered for a failure only, not for a tool this computer cannot have.
+          ...(missing.some((tool) => tool.phase === "failed")
+            ? [el("p", { text: t("To try again, open Activity and press Retry.") })] : [])],
+        confirm: t("OK"), cancel: null,
+      });
     }
-    endInteraction(done ? "installed" : "failed");
+    endInteraction(ready.length ? "installed" : "failed");
   }
 
   // installButton is the Install beside a build tool in Profiles, or null.

@@ -617,8 +617,12 @@ const scenarios = {
     check('the failure is said on the page, with Retry', failed.phases.q3map2 === 'failed' && failed.retryShown && /Setting up build tools/.test(failed.setupCard?.title || ''), JSON.stringify({ phases: failed.phases, retry: failed.retryShown, card: failed.setupCard }));
     // The page tells what happened in a window of its own first; that is the person's to close.
     await page.wait('the notice that ends the install', `Boolean(document.querySelector('dialog[open] h2'))`, 10000).catch(() => null);
-    // Recorded, not judged: what the page says at the end of an install in which one tool failed (AUCOM #68).
-    current.phases.closing_window = await page.eval(`(() => { const d = document.querySelector('dialog[open]'); return d ? { title: d.querySelector('h2')?.textContent, text: d.querySelector('p')?.textContent } : null; })()`);
+    // What the window that ends an install with one failed tool says (NEW_1378, AUCOM #68).
+    const closing = await page.eval(`(() => { const d = document.querySelector('dialog[open]'); return d ? { title: d.querySelector('h2')?.textContent ?? '', text: [...d.querySelectorAll('p')].map((p) => p.textContent).join('\\n') } : null; })()`);
+    current.phases.closing_window = closing;
+    check('the closing window does not say the build tools were installed', closing !== null && closing.title === 'Some build tools were not installed' && !/The build tools were installed/.test(closing.text), JSON.stringify(closing));
+    check('it names what was installed, what was not, and where Retry is', /^Installed: .*EricW/m.test(closing?.text || '') && /^Not installed: .*Q3Map2/m.test(closing?.text || '') && /open Activity and press Retry/.test(closing?.text || ''), closing?.text || '');
+    await shot(cdp, m, 'closing-window');
     if (await page.eval(`Boolean(document.querySelector('dialog[open]'))`)) await page.press('dialog[open] .modal-actions button.primary');
     await page.press('#activity-open');
     await page.wait('the Activity list', `!document.getElementById('activity').hidden`, 5000);

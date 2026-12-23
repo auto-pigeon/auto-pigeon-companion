@@ -239,7 +239,9 @@ a task that changes it brings it under the rule.
 ## The first start asks one thing, and only one (NEW_374, NEW_508A)
 
 - **Install is the only question a first start opens.** The Install window, the download it starts and the
-  *Build tools installed* notice are one interaction (`tools.js`); `AUCOM.installSettled` answers how it ended. Any
+  *Build tools installed* notice are one interaction (`tools.js`) — claimed only when every asked tool is ready, else
+  *Some build tools were not installed* names both lists and points at Activity's **Retry**, and nothing ready opens no
+  window (NEW_1378, `testdata/toolsinstall.check.mjs`); `AUCOM.installSettled` answers how it ended. Any
   other `<dialog>` is waited for by its own `close` event; nothing polls for a dialog to go away.
 - **A missing game is a line, never a dialog** (NEW_508A; it was *Configure a game*, opening by itself and saying
   Build & Run "needs a game" — a build alone needs none). `#play-no-game` sits in **Run after build**, shown only

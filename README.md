@@ -108,7 +108,8 @@ verifying and ready; the page works meanwhile, and nothing builds or starts on
 its own when it finishes. A page you already have open follows by itself: when the
 install, a replacement or a check of the programs ends, the lists you are looking
 at (Build & Run's pipelines, Profiles) are read again within a few seconds, with
-no reload and without losing what you typed or chose. The same card says when the Companion is **checking build
+no reload and without losing what you typed or chose. If one tool installed and another did not, the window
+that ends the install names both and says to press **Retry** in **Activity**, which tries the failed one again. The same card says when the Companion is **checking build
 tools** (asking each bound program what it is, at start-up or after *Check these
 programs*) or **checking the converter**, and if a check fails it says why, with
 **Retry** and the full message under Details. On Windows none of this opens a
