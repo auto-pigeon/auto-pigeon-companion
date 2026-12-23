@@ -484,7 +484,8 @@ const scenarios = {
     check('a fresh page says what the updated one says', reloaded.enabled === after.enabled && waitingIn(reloaded.summary) === waitingIn(after.summary), `${reloaded.summary} / ${after.summary}`);
     await fresh.cdp.close();
     // Terminal: the page stops asking quickly.
-    await page.wait('the "installed" notice', `document.querySelector('dialog[open] h2')?.textContent === 'Build tools installed'`, 10000).catch(() => null);
+    const told = await page.wait('the "installed" notice', `document.querySelector('dialog[open] h2')?.textContent === 'Build tools installed'`, 10000).then(() => true, () => false);
+    check('with every tool ready the closing window says the build tools were installed', told, (await page.snapshot()).dialog);
     const quietFrom = (await page.snapshot()).now;
     await sleep(9000);
     const quiet = await page.snapshot();
@@ -652,6 +653,9 @@ const scenarios = {
     await feedControl(m, '/control/fail?on=1');
     await page.press('dialog[open] .modal-actions button.primary');
     await page.wait('both tools to have failed', `(window.AUCOM.toolsStatus()?.tools || []).filter((t) => t.id !== 'companion').every((t) => t.phase === 'failed')`, 60000);
+    await sleep(1500);
+    const claimed = (await page.snapshot()).dialog;
+    check('with every tool failed no window says the build tools were installed', claimed !== 'Build tools installed' && claimed !== 'Some build tools were not installed', JSON.stringify(claimed));
     if (await page.eval(`Boolean(document.querySelector('dialog[open]'))`)) await page.press('dialog[open] .modal-actions button.primary');
     const failed = await page.snapshot();
     const failedTruth = await serverTruth(m);
