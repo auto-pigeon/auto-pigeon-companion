@@ -574,3 +574,80 @@ func TestAReleaseKeepsWhatAPersonChose(t *testing.T) {
 		})
 	}
 }
+
+// ownTools waits until both tools are in use from bundle's own build-tools.
+func (f *firstRun) ownTools(bundle string) {
+	f.t.Helper()
+	beside := filepath.Join(bundle, managedtools.BuildToolsDirName) + string(filepath.Separator)
+	f.until("both tools ready from "+beside, func(status firstRunStatus) bool {
+		for _, tool := range status.Tools {
+			if tool.ID != "companion" && (tool.AwaitingInstall || tool.Phase != "ready" ||
+				tool.Active == nil || !strings.HasPrefix(tool.Active.Dir, beside)) {
+				return false
+			}
+		}
+		return true
+	})
+}
+
+// AUCOM #67 (NEW_1379): a copy whose own build-tools hold the tools is not
+// asked to install them by a profile with no state, and two copies sharing a
+// profile do not download again each time the other one was started.
+func TestAReleaseRecognisesTheToolsBesideItWithNoStateAndAfterAnotherCopy(t *testing.T) {
+	f := newFirstRun(t)
+	a := f.bundle
+	install := func() {
+		t.Helper()
+		f.checked()
+		if code, raw := f.api(http.MethodPost, "/api/v1/tools/install", `{"tools":["ericw-tools","q3map2"]}`); code != http.StatusOK {
+			t.Fatalf("install = %d %s", code, raw)
+		}
+		f.ownTools(f.bundle)
+	}
+	f.serve()
+	install()
+	f.stop()
+
+	// The second copy: the same release unpacked elsewhere, with no state.
+	b := a + " (copy)"
+	if err := os.CopyFS(b, os.DirFS(a)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(b, managedtools.BuildToolsDirName)); err != nil {
+		t.Fatal(err)
+	}
+	state := f.home
+	f.bundle, f.home = b, state+"-b"
+	f.serve()
+	install()
+	f.stop()
+	downloads := f.archivesFetched()
+
+	// The first copy again, with the profile the second one left, then each
+	// with no state at all.
+	restart := func(bundle, home string, clean bool) {
+		t.Helper()
+		f.bundle, f.home = bundle, home
+		if clean {
+			if err := os.RemoveAll(home); err != nil {
+				t.Fatal(err)
+			}
+		}
+		f.serve()
+		// Ready as soon as it answers: nothing was left to ask or download.
+		for tool, awaiting := range f.buildTools(f.status()) {
+			if awaiting {
+				t.Fatalf("%s is asked about although %s holds it", tool, bundle)
+			}
+		}
+		f.ownTools(bundle)
+		f.stop()
+	}
+	restart(a, state+"-b", false)
+	restart(b, state+"-b", false)
+	restart(a, state, true)
+	restart(b, state+"-b", true)
+	if after := f.archivesFetched(); fmt.Sprint(after) != fmt.Sprint(downloads) {
+		t.Fatalf("archives were downloaded again: %v, then %v", downloads, after)
+	}
+}
