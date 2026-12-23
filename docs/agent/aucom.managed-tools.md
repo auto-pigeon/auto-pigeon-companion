@@ -292,6 +292,18 @@ update belongs to `NEW_368`, which consumes this coordinator and its verificatio
     A download held for more than about 30 s is abandoned by the client, so a lane that holds one
     releases it well inside that.
 
+16. **A copy recognises what its own build-tools hold (NEW_1379, AUCOM #67).** The state file is per
+    user; each unpacked copy has its own folder. At start (`Manager.ApplyAtStart` → `adoptLocal`, before
+    the page can ask anything), only for the implicit folder beside the bundle and only where the state's
+    active installation is not already inside it, the newest installation found there is taken into use
+    when **all** hold: the record names this exact path, tool, repository and computer; every file
+    matches (`VerifyFiles`); not older than `Baseline` or than the one in use elsewhere; the strict
+    profile accepts the banner; no other bytes are known for that version; and the programs answer
+    the version check. Nothing is downloaded, no other copy's folder is written, a person's own programs
+    stay (`bindManaged`), and it approves no later install. A folder moved or copied to another path
+    fails the first check, as before. Tests: `internal/managedtools/local_test.go`,
+    `TestAReleaseRecognisesTheToolsBesideItWithNoStateAndAfterAnotherCopy`.
+
 ## Trust, said honestly
 
 The digests are published in the same release as the archive: they show integrity, not who

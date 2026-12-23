@@ -273,7 +273,11 @@ unpacked it into, wherever you started it from — one folder per version, never
 your `PATH`, a system folder or a game folder, and no administrator rights. On
 macOS it is beside **Auto-Pigeon Companion.app**, never inside it. An update of
 the Companion leaves that folder alone, and when you move the whole Companion
-folder the tools are installed again beside it. Tools an older copy of the
+folder the tools are installed again beside it. A copy that already holds its
+tools there uses them at start, without asking or downloading: also when you have
+no Companion settings yet, or another copy was started in between. Each file is
+checked against what was installed first; a folder that was changed or carried
+over from another path is not used. Tools an older copy of the
 Companion put in your per-user folder are installed again in `build-tools` (the
 old files are left where they are). If the Companion cannot write beside itself,
 the Install window and **Settings** say so with the folder's path: move the
